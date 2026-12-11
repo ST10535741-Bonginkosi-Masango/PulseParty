@@ -1,0 +1,926 @@
+import { useMemo, useState, type FormEvent } from 'react'
+import {
+  Activity as ActivityIcon,
+  ArrowUpRight,
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CloudSun,
+  Compass,
+  Heart,
+  MapPin,
+  Plus,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Ticket,
+  Users,
+  X,
+} from 'lucide-react'
+import L from 'leaflet'
+import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
+import 'leaflet/dist/leaflet.css'
+import './Revamp.css'
+
+type Category = 'Social' | 'Sports' | 'Study' | 'Outdoors' | 'Food' | 'Arts'
+type Visibility = 'Friends' | 'Local' | 'Public'
+type GenderOption = 'All genders' | 'Women' | 'Men' | 'Non-binary people' | 'Other / self-described'
+type Page = 'Live' | 'Create' | 'Events' | 'Heatmap' | 'Forecast'
+
+const genderOptions: GenderOption[] = [
+  'All genders',
+  'Women',
+  'Men',
+  'Non-binary people',
+  'Other / self-described',
+]
+
+type Activity = {
+  id: string
+  title: string
+  category: Category
+  date: string
+  time: string
+  location: string
+  host: string
+  hostInitials: string
+  description: string
+  capacity: number
+  participantCount: number
+  visibility: Visibility
+  lat: number
+  lng: number
+  minimumAge?: number
+  maximumAge?: number
+  genderCriteria?: GenderOption[]
+  hostedByMe?: boolean
+}
+
+const STORAGE_KEY = 'pulseparty.activities.v1'
+const REQUESTS_KEY = 'pulseparty.requests.v1'
+const SAVED_KEY = 'pulseparty.saved.v1'
+const BLOCKED_KEY = 'pulseparty.blocked-hosts.v1'
+const DEMO_LOCATION: [number, number] = [-33.9378, 18.4678]
+const today = new Date()
+const localDateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const dateOffset = (days: number) => {
+  const date = new Date(today)
+  date.setDate(date.getDate() + days)
+  return localDateValue(date)
+}
+
+const areas = [
+  { name: 'Observatory', lat: -33.9378, lng: 18.4678 },
+  { name: 'Rondebosch', lat: -33.9631, lng: 18.4762 },
+  { name: 'Woodstock', lat: -33.9268, lng: 18.4476 },
+  { name: 'Gardens', lat: -33.9321, lng: 18.4116 },
+  { name: 'Mowbray', lat: -33.9475, lng: 18.4752 },
+]
+
+const initialActivities: Activity[] = [
+  {
+    id: 'sunset-social',
+    title: 'Golden hour picnic at the park',
+    category: 'Social',
+    date: dateOffset(0),
+    time: '17:30',
+    location: 'Observatory',
+    host: 'Nandi M.',
+    hostInitials: 'NM',
+    description: 'Bring a blanket and something to snack on. We’ll find a spot, meet some new faces and catch the sunset together.',
+    capacity: 10,
+    participantCount: 6,
+    visibility: 'Local',
+    lat: -33.9378,
+    lng: 18.4678,
+  },
+  {
+    id: 'five-a-side',
+    title: 'Five-a-side, all levels welcome',
+    category: 'Sports',
+    date: dateOffset(0),
+    time: '18:15',
+    location: 'Mowbray',
+    host: 'Liam K.',
+    hostInitials: 'LK',
+    description: 'A relaxed kickabout after work. We have a ball and bibs — just bring water and a good attitude.',
+    capacity: 10,
+    participantCount: 7,
+    visibility: 'Local',
+    lat: -33.9467,
+    lng: 18.4758,
+  },
+  {
+    id: 'study-session',
+    title: 'Quiet study session + coffee',
+    category: 'Study',
+    date: dateOffset(1),
+    time: '10:00',
+    location: 'Rondebosch',
+    host: 'Ava R.',
+    hostInitials: 'AR',
+    description: 'A couple of focused hours, short breaks, and a table big enough for everyone. Bring whatever you’re working on.',
+    capacity: 6,
+    participantCount: 3,
+    visibility: 'Local',
+    lat: -33.9624,
+    lng: 18.4771,
+  },
+  {
+    id: 'city-hike',
+    title: 'Easy morning hike & fresh air',
+    category: 'Outdoors',
+    date: dateOffset(2),
+    time: '08:00',
+    location: 'Gardens',
+    host: 'Thabo S.',
+    hostInitials: 'TS',
+    description: 'An easy-paced group hike with great views. First-timers are very welcome; we’ll share the exact meeting point after approval.',
+    capacity: 8,
+    participantCount: 5,
+    visibility: 'Public',
+    lat: -33.9314,
+    lng: 18.4128,
+  },
+  {
+    id: 'art-evening',
+    title: 'Sketch, sip & switch off',
+    category: 'Arts',
+    date: dateOffset(3),
+    time: '18:00',
+    location: 'Woodstock',
+    host: 'Zoe P.',
+    hostInitials: 'ZP',
+    description: 'No experience needed. Bring a sketchbook if you have one; there’ll be spare paper and plenty of inspiration.',
+    capacity: 8,
+    participantCount: 4,
+    visibility: 'Public',
+    lat: -33.9272,
+    lng: 18.4484,
+  },
+  {
+    id: 'board-games',
+    title: 'Board games and good company',
+    category: 'Social',
+    date: dateOffset(1),
+    time: '19:00',
+    location: 'Observatory',
+    host: 'Ethan D.',
+    hostInitials: 'ED',
+    description: 'A low-key games night with a mix of quick games and longer favourites. Come solo or bring a friend.',
+    capacity: 8,
+    participantCount: 5,
+    visibility: 'Friends',
+    lat: -33.9389,
+    lng: 18.469,
+  },
+]
+
+const publicEvents = [
+  { title: 'Lentedag', venue: 'Rondebosch Common', area: 'Rondebosch', date: dateOffset(1), time: '09:00', kind: 'Community day', crowd: 92 },
+  { title: 'Sunset Jazz Sessions', venue: 'The Courtyard', area: 'Woodstock', date: dateOffset(1), time: '19:30', kind: 'Live music', crowd: 84 },
+  { title: 'Indie Nights', venue: 'The Gardens Hall', area: 'Gardens', date: dateOffset(7), time: '20:00', kind: 'Concert', crowd: 76 },
+]
+
+const categoryStyles: Record<Category, string> = {
+  Social: 'social',
+  Sports: 'sports',
+  Study: 'study',
+  Outdoors: 'outdoors',
+  Food: 'food',
+  Arts: 'arts',
+}
+
+function isActivity(value: unknown): value is Activity {
+  if (typeof value !== 'object' || value === null) return false
+  const item = value as Record<string, unknown>
+  return (
+    typeof item.id === 'string' &&
+    typeof item.title === 'string' &&
+    ['Social', 'Sports', 'Study', 'Outdoors', 'Food', 'Arts'].includes(String(item.category)) &&
+    typeof item.date === 'string' &&
+    typeof item.time === 'string' &&
+    typeof item.location === 'string' &&
+    typeof item.host === 'string' &&
+    typeof item.hostInitials === 'string' &&
+    typeof item.description === 'string' &&
+    typeof item.capacity === 'number' &&
+    typeof item.participantCount === 'number' &&
+    ['Friends', 'Local', 'Public'].includes(String(item.visibility)) &&
+    typeof item.lat === 'number' &&
+    typeof item.lng === 'number' &&
+    (item.minimumAge === undefined || typeof item.minimumAge === 'number') &&
+    (item.maximumAge === undefined || typeof item.maximumAge === 'number') &&
+    (item.genderCriteria === undefined ||
+      (Array.isArray(item.genderCriteria) &&
+        item.genderCriteria.every((gender) => genderOptions.some((option) => option === gender))))
+  )
+}
+
+function isGenderOption(value: string): value is GenderOption {
+  return genderOptions.some((option) => option === value)
+}
+
+function formatAgeRange(activity: Activity) {
+  if (activity.minimumAge === undefined && activity.maximumAge === undefined) return 'Not specified'
+  if (activity.maximumAge === undefined) return `${activity.minimumAge}+`
+  return `${activity.minimumAge ?? 18}–${activity.maximumAge}`
+}
+
+function formatGenderCriteria(activity: Activity) {
+  return activity.genderCriteria?.length ? activity.genderCriteria.join(', ') : 'All genders'
+}
+
+function getStoredList(key: string): string[] {
+  const raw = window.localStorage.getItem(key)
+  if (!raw) return []
+  const parsed: unknown = JSON.parse(raw)
+  if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
+    throw new Error('Saved SIDE QUESTS preferences could not be read.')
+  }
+  return parsed
+}
+
+function loadStoredState() {
+  try {
+    const rawActivities = window.localStorage.getItem(STORAGE_KEY)
+    let activities: Activity[] = []
+    if (rawActivities) {
+      const parsed: unknown = JSON.parse(rawActivities)
+      if (!Array.isArray(parsed) || !parsed.every(isActivity)) {
+        throw new Error('Saved activities are in an unsupported format.')
+      }
+      activities = parsed
+    }
+    return {
+      activities,
+      requests: getStoredList(REQUESTS_KEY),
+      saved: getStoredList(SAVED_KEY),
+      blockedHosts: getStoredList(BLOCKED_KEY),
+      error: '',
+    }
+  } catch (error) {
+    return {
+      activities: [],
+      requests: [],
+      saved: [],
+      blockedHosts: [],
+      error: error instanceof Error ? error.message : 'Local data could not be loaded.',
+    }
+  }
+}
+
+function formatActivityDate(date: string, time: string) {
+  const value = new Date(`${date}T${time}`)
+  const dateLabel = date === dateOffset(0)
+    ? 'Today'
+    : date === dateOffset(1)
+      ? 'Tomorrow'
+      : value.toLocaleDateString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short' })
+  return `${dateLabel}, ${value.toLocaleTimeString('en-ZA', { hour: 'numeric', minute: '2-digit' })}`
+}
+
+function distanceInMeters(from: [number, number], to: [number, number]) {
+  const radians = (degrees: number) => degrees * Math.PI / 180
+  const [lat1, lng1] = from.map(radians)
+  const [lat2, lng2] = to.map(radians)
+  const latDelta = lat2 - lat1
+  const lngDelta = lng2 - lng1
+  const value = Math.sin(latDelta / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(lngDelta / 2) ** 2
+  return 6_371_000 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value))
+}
+
+function App() {
+  const [storedState] = useState(loadStoredState)
+  const [activities, setActivities] = useState(() => [...storedState.activities, ...initialActivities])
+  const [requests, setRequests] = useState(storedState.requests)
+  const [saved, setSaved] = useState(storedState.saved)
+  const [blockedHosts, setBlockedHosts] = useState(storedState.blockedHosts)
+  const [page, setPage] = useState<Page>('Live')
+  const [query, setQuery] = useState('')
+  const [eventFocus, setEventFocus] = useState(0)
+  const [userLocation, setUserLocation] = useState(DEMO_LOCATION)
+  const [locationLabel, setLocationLabel] = useState('Observatory, Cape Town')
+  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null)
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [activityToEdit, setActivityToEdit] = useState<Activity | null>(null)
+  const [notification, setNotification] = useState('')
+  const [storageError, setStorageError] = useState(storedState.error)
+
+  function persist(key: string, value: unknown) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value))
+    } catch (error) {
+      setStorageError(error instanceof Error ? error.message : 'Your changes could not be saved.')
+    }
+  }
+
+  const areaActivities = useMemo(() => {
+    return activities.filter((activity) => {
+      const distance = distanceInMeters(userLocation, [activity.lat, activity.lng])
+      const isInArea = activity.visibility === 'Local' || activity.visibility === 'Public'
+      return isInArea && distance <= 20_000 && !blockedHosts.includes(activity.host)
+    })
+  }, [activities, blockedHosts, userLocation])
+
+  const visibleActivities = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase()
+    return areaActivities.filter((activity) => {
+      const queryMatches = !normalizedQuery || [
+        activity.title,
+        activity.category,
+        activity.location,
+        activity.host,
+      ].some((value) => value.toLowerCase().includes(normalizedQuery))
+      return activity.visibility === 'Local' && queryMatches
+    }).sort((left, right) => new Date(`${left.date}T${left.time}`).getTime() - new Date(`${right.date}T${right.time}`).getTime())
+  }, [areaActivities, query])
+
+  const nearbyCount = visibleActivities.length
+  const selectedEvent = publicEvents[eventFocus]
+
+  function showNotification(message: string) {
+    setNotification(message)
+    window.setTimeout(() => setNotification(''), 3200)
+  }
+
+  function locateNearby() {
+    if (!navigator.geolocation) {
+      showNotification('Location is not available in this browser. Showing Observatory.')
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setUserLocation([coords.latitude, coords.longitude])
+        setLocationLabel('your location')
+        showNotification('Showing nearby activities. Map pins stay approximate.')
+      },
+      () => showNotification('Location access was unavailable. Showing Observatory.'),
+      { enableHighAccuracy: false, maximumAge: 300_000, timeout: 10_000 },
+    )
+  }
+
+  function requestToJoin(activity: Activity) {
+    if (activity.participantCount >= activity.capacity || requests.includes(activity.id)) return
+    const nextRequests = [...requests, activity.id]
+    setRequests(nextRequests)
+    persist(REQUESTS_KEY, nextRequests)
+    showNotification('Join request saved on this device; host approval is not connected in this demo.')
+  }
+
+  function toggleSaved(activity: Activity) {
+    const nextSaved = saved.includes(activity.id)
+      ? saved.filter((id) => id !== activity.id)
+      : [...saved, activity.id]
+    setSaved(nextSaved)
+    persist(SAVED_KEY, nextSaved)
+  }
+
+  function createActivity(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
+    const title = String(formData.get('title') ?? '').trim()
+    const description = String(formData.get('description') ?? '').trim()
+    const category = String(formData.get('category') ?? 'Social') as Category
+    const date = String(formData.get('date') ?? '')
+    const time = String(formData.get('time') ?? '')
+    const locationName = String(formData.get('location') ?? 'Observatory')
+    const capacity = Number(formData.get('capacity'))
+    const visibility = String(formData.get('visibility') ?? 'Local') as Visibility
+    const minimumAge = Number(formData.get('minimumAge'))
+    const maximumAgeValue = String(formData.get('maximumAge') ?? '').trim()
+    const maximumAge = maximumAgeValue ? Number(maximumAgeValue) : undefined
+    const selectedGenders = formData.getAll('genderCriteria').filter((value): value is string => typeof value === 'string')
+    const genderCriteria = selectedGenders.filter(isGenderOption)
+    const area = areas.find((item) => item.name === locationName) ?? areas[0]
+
+    const minimumCapacity = activityToEdit?.participantCount ?? 2
+    if (
+      !title ||
+      !description ||
+      !date ||
+      !time ||
+      !Number.isInteger(capacity) ||
+      capacity < minimumCapacity ||
+      capacity > 100 ||
+      !Number.isInteger(minimumAge) ||
+      minimumAge < 18 ||
+      minimumAge > 120 ||
+      (maximumAge !== undefined &&
+        (!Number.isInteger(maximumAge) || maximumAge < minimumAge || maximumAge > 120)) ||
+      genderCriteria.length === 0
+    ) {
+      showNotification(`Check required fields, capacity (${minimumCapacity}–100), age range (18–120), and invite gender.`)
+      return
+    }
+
+    const activity: Activity = {
+      id: activityToEdit?.id ?? crypto.randomUUID(),
+      title,
+      category,
+      date,
+      time,
+      location: area.name,
+      host: 'Alex Morgan',
+      hostInitials: 'AM',
+      description,
+      capacity,
+      participantCount: activityToEdit?.participantCount ?? 1,
+      visibility,
+      lat: area.lat + (Math.random() - 0.5) * 0.002,
+      lng: area.lng + (Math.random() - 0.5) * 0.002,
+      minimumAge,
+      maximumAge,
+      genderCriteria: genderCriteria.includes('All genders') ? ['All genders'] : genderCriteria,
+      hostedByMe: true,
+    }
+    const nextActivities = activityToEdit
+      ? [activity, ...activities.filter((item) => item.id !== activityToEdit.id)]
+      : [activity, ...activities]
+    setActivities(nextActivities)
+    persist(STORAGE_KEY, nextActivities.filter((item) => item.hostedByMe))
+    setPage('Live')
+    setIsCreateOpen(false)
+    setActivityToEdit(null)
+    showNotification(activityToEdit ? 'Your activity was updated on this device.' : 'Activity saved on this device; it is not visible to other users.')
+  }
+
+  function reportActivity(activity: Activity) {
+    showNotification(`Reports for “${activity.title}” are not sent to moderators in this demo.`)
+    setSelectedActivity(null)
+  }
+
+  function blockHost(activity: Activity) {
+    const nextBlockedHosts = blockedHosts.includes(activity.host) ? blockedHosts : [...blockedHosts, activity.host]
+    setBlockedHosts(nextBlockedHosts)
+    persist(BLOCKED_KEY, nextBlockedHosts)
+    const hiddenIds = new Set(activities.filter((item) => item.host === activity.host).map((item) => item.id))
+    const nextRequests = requests.filter((id) => !hiddenIds.has(id))
+    const nextSaved = saved.filter((id) => !hiddenIds.has(id))
+    setRequests(nextRequests)
+    setSaved(nextSaved)
+    persist(REQUESTS_KEY, nextRequests)
+    persist(SAVED_KEY, nextSaved)
+    setSelectedActivity(null)
+    showNotification(`${activity.host}’s activities are hidden in this browser only.`)
+  }
+
+  function editActivity(activity: Activity) {
+    setActivityToEdit(activity)
+    setSelectedActivity(null)
+    setIsCreateOpen(true)
+  }
+
+  function cancelActivity(activity: Activity) {
+    const nextActivities = activities.filter((item) => item.id !== activity.id)
+    setActivities(nextActivities)
+    persist(STORAGE_KEY, nextActivities.filter((item) => item.hostedByMe))
+    const nextRequests = requests.filter((id) => id !== activity.id)
+    const nextSaved = saved.filter((id) => id !== activity.id)
+    setRequests(nextRequests)
+    setSaved(nextSaved)
+    persist(REQUESTS_KEY, nextRequests)
+    persist(SAVED_KEY, nextSaved)
+    setSelectedActivity(null)
+    showNotification('Your activity was removed from this device.')
+  }
+
+  const navItems: { label: Page; icon: typeof Compass }[] = [
+    { label: 'Live', icon: Compass },
+    { label: 'Create', icon: Plus },
+    { label: 'Events', icon: Ticket },
+    { label: 'Heatmap', icon: MapPin },
+    { label: 'Forecast', icon: CloudSun },
+  ]
+
+  return (
+    <div className="app-shell">
+      <header className="site-header">
+        <a className="brand" href="#" aria-label="SIDE QUESTS home" onClick={(event) => { event.preventDefault(); setPage('Live') }}>
+          <span className="brand-mark"><ActivityIcon size={20} strokeWidth={2.7} /></span>
+          <span>SIDE <b>QUESTS</b></span>
+        </a>
+        <nav className="primary-nav" aria-label="Main navigation">
+          {navItems.map(({ label, icon: Icon }) => (
+            <button className={`nav-item ${page === label ? 'is-active' : ''}`} key={label} onClick={() => setPage(label)} type="button">
+              <Icon size={16} /><span>{label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="header-tools">
+          {page === 'Live' && (
+            <label className="search-field">
+              <Search size={17} />
+              <input aria-label="Search nearby side quests" onChange={(event) => setQuery(event.target.value)} placeholder="Search nearby" value={query} />
+            </label>
+          )}
+          <button className="location-button" type="button" aria-label="Update nearby location" onClick={locateNearby}>
+            <MapPin size={16} /><span>{locationLabel}</span>
+          </button>
+        </div>
+      </header>
+
+      <aside className="prototype-banner" role="note">
+        <strong>Prototype only:</strong> quests, hosts, events, crowd estimates, tickets, join requests, and reports are sample or device-local data—not live, verified, or monitored. Age and gender preferences are host-provided and aren’t checked. Precise location is requested only when you choose it; OpenStreetMap may receive the map area you view. Don’t share private addresses or rely on this demo to arrange meetups.
+      </aside>
+
+      <main className="page-content">
+        {page === 'Live' && (
+          <section className="live-page">
+            <div className="page-intro live-intro">
+              <div>
+                <p className="eyebrow"><span className="live-dot" /> OPEN SIDE QUESTS · {locationLabel.toUpperCase()}</p>
+                <h1>Your neighbourhood,<br /><em>off the usual path.</em></h1>
+                <p className="welcome-subtitle">Only live, local plans. Pick one and make today a story.</p>
+              </div>
+              <button className="primary-button" onClick={() => setPage('Create')} type="button"><Plus size={17} /> Create a side quest</button>
+            </div>
+
+            <section className="live-stage" aria-labelledby="live-heading">
+              <div className="section-heading">
+                <div><p className="eyebrow">RIGHT AROUND YOU</p><h2 id="live-heading">Local side quests</h2></div>
+                <span className="live-count"><i /> {nearbyCount} live {nearbyCount === 1 ? 'quest' : 'quests'}</span>
+              </div>
+              {storageError && <div className="storage-notice" role="status">{storageError} Your changes may not persist after closing this tab.</div>}
+              {visibleActivities.length === 0 ? (
+                <div className="empty-state">
+                  <span className="empty-icon"><Compass size={23} /></span>
+                  <h3>No local quests yet</h3>
+                  <p>{query ? 'Try another search, or make the first plan in your area.' : 'Start a small plan nearby and give someone a reason to get out.'}</p>
+                  <button className="primary-button" onClick={() => setPage('Create')} type="button"><Plus size={16} /> Create the first quest</button>
+                </div>
+              ) : (
+                <div className="stacking-deck">
+                  {visibleActivities.map((activity, index) => (
+                    <div className={`stacked-card stacked-card-${index % 3}`} key={activity.id}>
+                      <ActivityCard
+                        activity={activity}
+                        isRequested={requests.includes(activity.id)}
+                        isSaved={saved.includes(activity.id)}
+                        onOpen={() => setSelectedActivity(activity)}
+                        onRequest={() => requestToJoin(activity)}
+                        onSave={() => toggleSaved(activity)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="live-footer"><ShieldCheck size={15} /> Use public meetup areas. This prototype has no private messaging or host approval.</div>
+            </section>
+          </section>
+        )}
+
+        {page === 'Create' && (
+          <section className="create-page">
+            <div className="page-intro">
+              <div>
+                <p className="eyebrow">MAKE THE FIRST MOVE</p>
+                <h1>Start a <em>side quest.</em></h1>
+                <p className="welcome-subtitle">Keep it simple. Pick a place, invite your neighbourhood, see what happens.</p>
+              </div>
+              <span className="create-illustration"><Sparkles size={24} /></span>
+            </div>
+            <form className="quest-form" onSubmit={createActivity}>
+              <label className="form-field form-full"><span>What are you planning?</span><input maxLength={70} name="title" placeholder="e.g. Sunset walk and snacks" required /></label>
+              <label className="form-field"><span>Quest type</span><select name="category"><option>Social</option><option>Sports</option><option>Study</option><option>Outdoors</option><option>Food</option><option>Arts</option></select></label>
+              <label className="form-field"><span>Who can find it?</span><select name="visibility" defaultValue="Local"><option>Local</option><option>Public</option><option>Friends</option></select></label>
+              <label className="form-field"><span>Date</span><input min={dateOffset(0)} name="date" type="date" defaultValue={dateOffset(0)} required /></label>
+              <label className="form-field"><span>Start time</span><input name="time" type="time" defaultValue="18:00" required /></label>
+              <label className="form-field"><span>Area</span><select name="location">{areas.map((area) => <option key={area.name}>{area.name}</option>)}</select></label>
+              <label className="form-field"><span>Guest spots</span><input max="100" min="2" name="capacity" type="number" defaultValue="8" required /></label>
+              <label className="form-field"><span>Minimum age (18+)</span><input max="120" min="18" name="minimumAge" type="number" defaultValue="18" required /></label>
+              <label className="form-field"><span>Maximum age (optional)</span><input max="120" min="18" name="maximumAge" placeholder="No upper limit" type="number" /></label>
+              <GenderCriteriaFields defaultValue={['All genders']} />
+              <label className="form-field form-full"><span>A little more about it</span><textarea maxLength={400} name="description" placeholder="What should people bring or know?" required rows={3} /></label>
+              <div className="form-safety form-full"><ShieldCheck size={17} /><span>Use an approximate area. Age and gender are invitation preferences only; this demo doesn’t verify them or send invitations.</span></div>
+              <div className="form-actions form-full">
+                <button className="text-button" onClick={() => setPage('Live')} type="button">Back to live quests</button>
+                <button className="primary-button" type="submit"><Plus size={16} /> Publish side quest</button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        {page === 'Events' && (
+          <section className="events-page">
+            <div className="page-intro">
+              <div><p className="eyebrow">OUT IN THE CITY</p><h1>Big plans, <em>shared here.</em></h1><p className="welcome-subtitle">Concerts, community days, and other good reasons to go out.</p></div>
+              <span className="events-note"><Ticket size={16} /> Public events</span>
+            </div>
+            <div className="coverflow-wrap">
+              <button className="coverflow-arrow" type="button" aria-label="Previous event" onClick={() => setEventFocus((eventFocus + publicEvents.length - 1) % publicEvents.length)}><ChevronLeft size={21} /></button>
+              <div className="coverflow" aria-label="Featured public events">
+                {publicEvents.map((event, index) => (
+                  <button
+                    className={`cover-event cover-event-${index} ${eventFocus === index ? 'is-focused' : ''}`}
+                    key={event.title}
+                    onClick={() => setEventFocus(index)}
+                    type="button"
+                    aria-pressed={eventFocus === index}
+                  >
+                    <span className="event-art"><span>{event.kind}</span><i>{event.title === 'Lentedag' ? 'L' : event.title === 'Indie Nights' ? 'N' : 'J'}</i></span>
+                    <span className="cover-event-info"><strong>{event.title}</strong><small>{formatActivityDate(event.date, event.time)} · {event.area}</small></span>
+                  </button>
+                ))}
+              </div>
+              <button className="coverflow-arrow" type="button" aria-label="Next event" onClick={() => setEventFocus((eventFocus + 1) % publicEvents.length)}><ChevronRight size={21} /></button>
+            </div>
+            <article className="event-detail">
+              <div><p className="eyebrow">{selectedEvent.kind} <span>·</span> {selectedEvent.area.toUpperCase()}</p><h2>{selectedEvent.title}</h2><p>{selectedEvent.venue} · {formatActivityDate(selectedEvent.date, selectedEvent.time)}</p></div>
+              <button className="primary-button" onClick={() => showNotification('Ticket checkout is not connected in this demo yet.')} type="button"><Ticket size={16} /> Get tickets <ArrowUpRight size={15} /></button>
+            </article>
+            <p className="prototype-note">Event listings and ticket checkout are sample UI and are not connected to event organisers.</p>
+          </section>
+        )}
+
+        {page === 'Heatmap' && (
+          <section className="heatmap-page">
+            <div className="page-intro">
+              <div><p className="eyebrow"><span className="live-dot" /> LIVE ACTIVITY SIGNALS</p><h1>Feel the city <em>moving.</em></h1><p className="welcome-subtitle">A live view of public and local quests around {locationLabel}.</p></div>
+              <div className="signal-pill"><span className="live-dot" /> {areaActivities.length} open signals</div>
+            </div>
+            <div className="story-grid">
+              <div className="heatmap-map map-frame">
+                <MapContainer key={userLocation.join(',')} center={userLocation} zoom={13} scrollWheelZoom={false} zoomControl={false}>
+                  <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                  <MapControls center={userLocation} />
+                  {areas.map((area) => {
+                    const count = areaActivities.filter((activity) => activity.location === area.name).length
+                    if (count === 0) return null
+                    const fillColor = count >= 3 ? '#d95b3a' : count === 2 ? '#eea934' : '#f2d263'
+                    return <Circle key={area.name} center={[area.lat, area.lng]} radius={400 + count * 250} pathOptions={{ color: fillColor, fillColor, fillOpacity: 0.3 + Math.min(count * 0.08, 0.28), opacity: 0.2, weight: 1 }} />
+                  })}
+                  {areaActivities.map((activity, index) => (
+                    <Marker key={activity.id} position={[activity.lat, activity.lng]} icon={L.divIcon({ className: `event-marker event-marker-${index % 5}`, html: '<span></span>', iconSize: [30, 38], iconAnchor: [15, 34] })} eventHandlers={{ click: () => setSelectedActivity(activity) }}>
+                      <Popup><strong>{activity.title}</strong><br />{activity.location} · {formatActivityDate(activity.date, activity.time)}</Popup>
+                    </Marker>
+                  ))}
+                </MapContainer>
+                <div className="map-radius-label"><span /> Activity is approximate</div>
+              </div>
+              <aside className="story-panel">
+                <p className="eyebrow">THE NEIGHBOURHOOD STORY</p>
+                <h2>{areaActivities.length ? 'A little more life around the corner.' : 'A quiet moment in the neighbourhood.'}</h2>
+                <p>Every glow marks an open side quest. Stronger colour means more plans and people gathering nearby.</p>
+                <div className="story-stat"><strong>{areaActivities.length.toString().padStart(2, '0')}</strong><span>open local signals</span></div>
+                <div className="area-list">
+                  {areas.map((area) => {
+                    const count = areaActivities.filter((activity) => activity.location === area.name).length
+                    return <div className="area-row" key={area.name}><span>{area.name}</span><span className="area-bar"><i style={{ width: `${Math.min(100, Math.max(8, count * 30))}%` }} /></span><b>{count}</b></div>
+                  })}
+                </div>
+              </aside>
+            </div>
+            <p className="prototype-note">Map signals use sample listings and approximate areas. This prototype does not stream live GPS data. OpenStreetMap tile requests may reveal the viewed map area to its provider.</p>
+          </section>
+        )}
+
+        {page === 'Forecast' && (
+          <section className="forecast-page">
+            <div className="page-intro">
+              <div><p className="eyebrow">WHAT’S AHEAD</p><h1>Plan for the <em>good kind of busy.</em></h1><p className="welcome-subtitle">A neighbourhood outlook shaped by public events and local interest.</p></div>
+              <span className="forecast-icon"><CloudSun size={24} /></span>
+            </div>
+            <div className="forecast-banner">
+              <span className="forecast-sun"><CloudSun size={25} /></span>
+              <div><p className="eyebrow">WEEKEND OUTLOOK · CAPE TOWN</p><h2>{selectedEvent.title} could make {selectedEvent.area} a little busier.</h2><p>Check the event calendar before picking your route or meet-up spot.</p></div>
+            </div>
+            <div className="forecast-grid">
+              {publicEvents.map((event, index) => (
+                <article className="forecast-card" key={event.title}>
+                  <div className="forecast-card-top"><span className={`forecast-marker forecast-marker-${index}`}><Ticket size={16} /></span><span className="forecast-time">{formatActivityDate(event.date, event.time)}</span></div>
+                  <p className="eyebrow">{event.area.toUpperCase()} · {event.kind.toUpperCase()}</p>
+                  <h3>{event.title}</h3>
+                  <div className="forecast-meter"><span style={{ width: `${event.crowd}%` }} /></div>
+                  <div className="forecast-reading"><span>Expected area activity</span><strong>{event.crowd > 85 ? 'High' : event.crowd > 75 ? 'Building' : 'Steady'}</strong></div>
+                </article>
+              ))}
+            </div>
+            <div className="forecast-footnote"><ShieldCheck size={16} /><span>Forecasts are directional estimates based on sample public-event listings and local quest activity—not a live crowd or weather feed.</span></div>
+          </section>
+        )}
+      </main>
+
+      {notification && <div className="toast" role="status"><Check size={17} />{notification}</div>}
+
+      {selectedActivity && (
+        <ActivityDetail
+          activity={selectedActivity}
+          isRequested={requests.includes(selectedActivity.id)}
+          isSaved={saved.includes(selectedActivity.id)}
+          onClose={() => setSelectedActivity(null)}
+          onRequest={() => requestToJoin(selectedActivity)}
+          onSave={() => toggleSaved(selectedActivity)}
+          onReport={() => reportActivity(selectedActivity)}
+          onBlock={() => blockHost(selectedActivity)}
+          onEdit={() => editActivity(selectedActivity)}
+          onCancel={() => cancelActivity(selectedActivity)}
+        />
+      )}
+
+      {isCreateOpen && (
+        <CreateActivityModal
+          initialActivity={activityToEdit}
+          onClose={() => { setIsCreateOpen(false); setActivityToEdit(null) }}
+          onSubmit={createActivity}
+        />
+      )}
+    </div>
+  )
+}
+
+function MapControls({ center }: { center: [number, number] }) {
+  const map = useMap()
+  return (
+    <div className="map-zoom-controls" onDoubleClick={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()}>
+      <button type="button" aria-label="Zoom in" onClick={(event) => { event.stopPropagation(); map.setZoom(map.getZoom() + 1) }}>+</button>
+      <button type="button" aria-label="Zoom out" onClick={(event) => { event.stopPropagation(); map.setZoom(map.getZoom() - 1) }}>−</button>
+      <button type="button" aria-label="Recenter map" onClick={(event) => { event.stopPropagation(); map.setView(center, 13) }}><MapPin size={13} /></button>
+    </div>
+  )
+}
+
+function ActivityCard({
+  activity,
+  isRequested,
+  isSaved,
+  onOpen,
+  onRequest,
+  onSave,
+}: {
+  activity: Activity
+  isRequested: boolean
+  isSaved: boolean
+  onOpen: () => void
+  onRequest: () => void
+  onSave: () => void
+}) {
+  const isFull = activity.participantCount >= activity.capacity
+  return (
+    <article className="activity-card">
+      <button className="card-image-button" type="button" onClick={onOpen} aria-label={`View ${activity.title}`}>
+        <div className={`activity-image image-${categoryStyles[activity.category]}`}>
+          <span className={`category-tag tag-${categoryStyles[activity.category]}`}>{activity.category}</span>
+          <span className="visibility-tag"><MapPin size={11} /> {activity.visibility}</span>
+          <span className="image-date"><CalendarDays size={12} /> {formatActivityDate(activity.date, activity.time)}</span>
+        </div>
+      </button>
+      <div className="card-body">
+        <div className="card-title-row">
+          <button className="card-title" type="button" onClick={onOpen}>{activity.title}</button>
+          <button className={`save-button ${isSaved ? 'is-saved' : ''}`} type="button" onClick={onSave} aria-label={isSaved ? 'Remove from saved activities' : 'Save activity'}>
+            <Heart size={17} fill={isSaved ? 'currentColor' : 'none'} />
+          </button>
+        </div>
+        <div className="card-location"><MapPin size={13} /> {activity.location} <span>·</span> <span>Hosted by {activity.host}</span></div>
+        <div className="card-bottom">
+          <div className="attendee-stack"><span className="avatar attendee-one">{activity.hostInitials}</span><span className="avatar attendee-two">{activity.hostInitials}</span><span className="attendee-count">{activity.participantCount}/{activity.capacity} going</span></div>
+          <button className={`join-button ${isRequested ? 'requested' : ''}`} disabled={isFull || isRequested} onClick={onRequest} type="button">
+            {isRequested ? <><Check size={14} /> Requested</> : isFull ? 'Full' : 'Ask to join'}
+          </button>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function ActivityDetail({
+  activity,
+  isRequested,
+  isSaved,
+  onClose,
+  onRequest,
+  onSave,
+  onReport,
+  onBlock,
+  onEdit,
+  onCancel,
+}: {
+  activity: Activity
+  isRequested: boolean
+  isSaved: boolean
+  onClose: () => void
+  onRequest: () => void
+  onSave: () => void
+  onReport: () => void
+  onBlock: () => void
+  onEdit: () => void
+  onCancel: () => void
+}) {
+  const isFull = activity.participantCount >= activity.capacity
+  return (
+    <div className="overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <section className="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+        <button className="close-button" type="button" onClick={onClose} aria-label="Close activity details"><X size={19} /></button>
+        <div className={`detail-image image-${categoryStyles[activity.category]}`}>
+          <span className={`category-tag tag-${categoryStyles[activity.category]}`}>{activity.category}</span>
+          <span className="detail-date">{formatActivityDate(activity.date, activity.time)}</span>
+        </div>
+        <div className="detail-content">
+          <div className="detail-location"><MapPin size={14} /> {activity.location}, Cape Town <span className="detail-approx">Approximate area</span></div>
+          <h2 id="detail-title">{activity.title}</h2>
+          <p className="detail-description">{activity.description}</p>
+          <div className="detail-info-grid">
+            <div><CalendarDays size={16} /><span><small>WHEN</small><strong>{formatActivityDate(activity.date, activity.time)}</strong></span></div>
+            <div><Users size={16} /><span><small>WHO’S GOING</small><strong>{activity.participantCount} of {activity.capacity} spots</strong></span></div>
+          </div>
+          <div className="detail-audience">
+            <div><small>AGE GUIDELINE</small><strong>{formatAgeRange(activity)}</strong></div>
+            <div><small>INVITE GENDER</small><strong>{formatGenderCriteria(activity)}</strong></div>
+            <p>These are host-provided preferences, not verified eligibility checks.</p>
+          </div>
+          <div className="host-row"><span className="avatar host-avatar">{activity.hostInitials}</span><div><small>HOSTED BY</small><strong>{activity.host}</strong></div><span className="host-badge">Unverified host</span></div>
+          <div className="detail-safety"><ShieldCheck size={17} /><p><strong>Prototype safety note.</strong> Join requests aren’t sent to hosts, and this demo has no private messaging. Keep private addresses out of listings.</p></div>
+          {activity.hostedByMe ? (
+            <div className="detail-actions">
+              <button className="save-detail" type="button" onClick={onEdit}>Edit activity</button>
+              <button className="join-detail cancel-activity-button" type="button" onClick={onCancel}>Cancel activity</button>
+            </div>
+          ) : (
+            <>
+              <div className="detail-actions">
+                <button className={`save-detail ${isSaved ? 'is-saved' : ''}`} type="button" onClick={onSave}><Heart size={17} fill={isSaved ? 'currentColor' : 'none'} /> {isSaved ? 'Saved' : 'Save'}</button>
+                <button className="join-detail" type="button" disabled={isFull || isRequested} onClick={onRequest}>{isRequested ? <><Check size={17} /> Request sent</> : isFull ? 'Activity full' : <>Request to join <ArrowUpRight size={16} /></>}</button>
+              </div>
+              <div className="detail-moderation"><button type="button" onClick={onReport}>Report activity</button><span>·</span><button type="button" onClick={onBlock}>Hide host</button><small>Reports aren’t sent; hiding applies only in this browser.</small></div>
+            </>
+          )}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function CreateActivityModal({ initialActivity, onClose, onSubmit }: {
+  initialActivity: Activity | null
+  onClose: () => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+}) {
+  const isEditing = initialActivity !== null
+  return (
+    <div className="overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <section className="create-modal" role="dialog" aria-modal="true" aria-labelledby="create-title">
+        <div className="modal-header">
+          <div><span className="modal-kicker"><Sparkles size={13} /> {isEditing ? 'UPDATE YOUR PLAN' : 'MAKE A PLAN'}</span><h2 id="create-title">{isEditing ? 'Edit your activity.' : 'Start something good.'}</h2><p>{isEditing ? 'Keep the details up to date for everyone going.' : 'Bring your people together — or meet some new ones.'}</p></div>
+          <button className="close-button" type="button" onClick={onClose} aria-label="Close form"><X size={19} /></button>
+        </div>
+        <form className="create-form" onSubmit={onSubmit}>
+          <label className="form-field form-full"><span>What are you planning?</span><input autoFocus maxLength={70} name="title" placeholder="e.g. Sunday morning beach walk" defaultValue={initialActivity?.title ?? ''} required /></label>
+          <label className="form-field"><span>Category</span><select name="category" defaultValue={initialActivity?.category ?? 'Social'}><option>Social</option><option>Sports</option><option>Study</option><option>Outdoors</option><option>Food</option><option>Arts</option></select></label>
+          <label className="form-field"><span>Who can discover it?</span><select name="visibility" defaultValue={initialActivity?.visibility ?? 'Local'}><option>Friends</option><option>Local</option><option>Public</option></select><small className="form-hint">Friends-only stays private · Local quests appear nearby · Public quests appear on the area map</small></label>
+          <label className="form-field"><span>Date</span><input min={dateOffset(0)} name="date" type="date" defaultValue={initialActivity?.date ?? dateOffset(0)} required /></label>
+          <label className="form-field"><span>Start time</span><input name="time" type="time" defaultValue={initialActivity?.time ?? '18:00'} required /></label>
+          <label className="form-field"><span>Approximate area</span><select name="location" defaultValue={initialActivity?.location ?? 'Observatory'}>{areas.map((area) => <option key={area.name}>{area.name}</option>)}</select></label>
+          <label className="form-field"><span>How many people?</span><input max="100" min="2" name="capacity" type="number" defaultValue={initialActivity?.capacity ?? 8} required /></label>
+          <label className="form-field"><span>Minimum age (18+)</span><input max="120" min="18" name="minimumAge" type="number" defaultValue={initialActivity?.minimumAge ?? 18} required /></label>
+          <label className="form-field"><span>Maximum age (optional)</span><input max="120" min="18" name="maximumAge" placeholder="No upper limit" type="number" defaultValue={initialActivity?.maximumAge ?? ''} /></label>
+          <GenderCriteriaFields defaultValue={initialActivity?.genderCriteria ?? ['All genders']} />
+          <label className="form-field form-full"><span>Tell people a little more</span><textarea maxLength={400} name="description" placeholder="What should people know before they join?" defaultValue={initialActivity?.description ?? ''} required rows={3} /></label>
+          <div className="form-safety form-full"><ShieldCheck size={16} /><span>Age and gender are invitation preferences only; this demo doesn’t verify them or send invitations.</span></div>
+          <div className="form-actions form-full"><button className="cancel-button" onClick={onClose} type="button">Cancel</button><button className="primary-button" type="submit">{isEditing ? <Check size={16} /> : <Plus size={16} />} {isEditing ? 'Save changes' : 'Publish activity'}</button></div>
+        </form>
+      </section>
+    </div>
+  )
+}
+
+function GenderCriteriaFields({ defaultValue }: { defaultValue: GenderOption[] }) {
+  const [selectedGenders, setSelectedGenders] = useState<GenderOption[]>(defaultValue)
+
+  function toggleGender(gender: GenderOption) {
+    if (gender === 'All genders') {
+      setSelectedGenders(selectedGenders.includes(gender) ? [] : ['All genders'])
+      return
+    }
+
+    const selectedWithoutAll = selectedGenders.filter((value) => value !== 'All genders')
+    const nextSelection = selectedWithoutAll.includes(gender)
+      ? selectedWithoutAll.filter((value) => value !== gender)
+      : [...selectedWithoutAll, gender]
+    setSelectedGenders(nextSelection)
+  }
+
+  return (
+    <fieldset className="gender-criteria form-full">
+      <legend>Who would you like to invite?</legend>
+      <div className="gender-options">
+        {genderOptions.map((gender) => (
+          <label key={gender}>
+            <input
+              checked={selectedGenders.includes(gender)}
+              name="genderCriteria"
+              onChange={() => toggleGender(gender)}
+              type="checkbox"
+              value={gender}
+            />
+            <span>{gender}</span>
+          </label>
+        ))}
+      </div>
+      <small>Choose one or more groups, or select all genders. Guest gender isn’t collected or verified in this demo.</small>
+    </fieldset>
+  )
+}
+
+export default App
