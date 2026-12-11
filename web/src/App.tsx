@@ -465,8 +465,8 @@ function App() {
       const isScrollable = ['auto', 'scroll'].includes(getComputedStyle(beatsContainer).overflowY)
       const root = isScrollable ? beatsContainer : null
       const rootHeight = root?.clientHeight ?? window.innerHeight
-      const triggerTop = Math.round(rootHeight * 0.62)
-      const triggerBottom = Math.round(rootHeight * 0.2)
+      const triggerTop = Math.round(rootHeight * (root ? 0.3 : 0.62))
+      const triggerBottom = Math.round(rootHeight * (root ? 0.4 : 0.2))
       const chapters = Array.from(beatsContainer.querySelectorAll<HTMLElement>('[data-beat-index]'))
 
       observer = new IntersectionObserver(
@@ -719,7 +719,10 @@ function App() {
               key={label}
               onClick={() => {
                 setPage(label)
-                if (label === 'Nightlife') setNightlifeBeatIndex(0)
+                if (label === 'Nightlife') {
+                  if (nightlifeBeatsRef.current) nightlifeBeatsRef.current.scrollTop = 0
+                  setNightlifeBeatIndex(0)
+                }
                 window.scrollTo({ top: 0, behavior: 'smooth' })
               }}
               type="button"
@@ -915,6 +918,7 @@ function App() {
                 <select
                   aria-label="Choose a nightlife place"
                   onChange={(event) => {
+                    if (nightlifeBeatsRef.current) nightlifeBeatsRef.current.scrollTop = 0
                     setNightlifeStoryId(event.target.value)
                     setNightlifeBeatIndex(0)
                     window.scrollTo({ top: 0, behavior: 'smooth' })
