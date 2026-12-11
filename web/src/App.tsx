@@ -10,6 +10,7 @@ import {
   Compass,
   Heart,
   MapPin,
+  MoonStar,
   Plus,
   Search,
   ShieldCheck,
@@ -26,7 +27,7 @@ import './Revamp.css'
 type Category = 'Social' | 'Sports' | 'Study' | 'Outdoors' | 'Food' | 'Arts'
 type Visibility = 'Friends' | 'Local' | 'Public'
 type GenderOption = 'All genders' | 'Women' | 'Men' | 'Non-binary people' | 'Other / self-described'
-type Page = 'Live' | 'Create' | 'Events' | 'Heatmap' | 'Forecast'
+type Page = 'Live' | 'Create' | 'Events' | 'Nightlife' | 'Heatmap' | 'Forecast'
 
 const genderOptions: GenderOption[] = [
   'All genders',
@@ -183,6 +184,45 @@ const publicEvents = [
   { title: 'Indie Nights', venue: 'The Gardens Hall', area: 'Gardens', date: dateOffset(7), time: '20:00', kind: 'Concert', crowd: 76 },
 ]
 
+const nightlifeStories = [
+  {
+    id: 'lower-main-road',
+    place: 'Lower Main Road',
+    area: 'Observatory',
+    type: 'Student night out',
+    beats: [
+      { time: '18:00', activity: 14, title: 'The first plans land', story: 'A few campus groups meet for food. The street is still easy to move through.' },
+      { time: '20:00', activity: 38, title: 'Small quests connect', story: 'Dinner plans turn into live music, late coffee, and friends joining along the way.' },
+      { time: '22:00', activity: 69, title: 'The strip comes alive', story: 'More venues fill in and groups start choosing their next stop together.' },
+      { time: '00:00', activity: 91, title: 'Peak of the night', story: 'The busiest chapter in this sample story. Plan a calm route home before heading out.' },
+    ],
+  },
+  {
+    id: 'long-street',
+    place: 'Long Street',
+    area: 'Cape Town CBD',
+    type: 'City nightlife',
+    beats: [
+      { time: '18:00', activity: 19, title: 'The evening starts slowly', story: 'Early diners and small groups begin arriving around the city centre.' },
+      { time: '20:00', activity: 47, title: 'More places join in', story: 'Restaurants and music spots bring a steady flow of people into the area.' },
+      { time: '22:00', activity: 78, title: 'A lively middle chapter', story: 'The sample crowd builds as more groups move between venues.' },
+      { time: '00:00', activity: 86, title: 'Late-night energy', story: 'The area stays busy in this example. Keep your group together and use trusted transport.' },
+    ],
+  },
+  {
+    id: 'campus-green',
+    place: 'Campus Green',
+    area: 'Rondebosch',
+    type: 'Campus evening',
+    beats: [
+      { time: '17:00', activity: 11, title: 'The first meet-up', story: 'A few students gather after the day’s classes and make a plan for the evening.' },
+      { time: '19:00', activity: 34, title: 'Friends bring friends', story: 'Study breaks become food runs and low-key group activities.' },
+      { time: '21:00', activity: 58, title: 'A shared campus moment', story: 'More small groups cross paths around the green in this sample timeline.' },
+      { time: '23:00', activity: 26, title: 'The night winds down', story: 'The crowd thins as people head home in groups or arrange a safe ride.' },
+    ],
+  },
+]
+
 const categoryStyles: Record<Category, string> = {
   Social: 'social',
   Sports: 'sports',
@@ -300,6 +340,8 @@ function App() {
   const [page, setPage] = useState<Page>('Live')
   const [query, setQuery] = useState('')
   const [eventFocus, setEventFocus] = useState(0)
+  const [nightlifeStoryId, setNightlifeStoryId] = useState(nightlifeStories[0].id)
+  const [nightlifeBeatIndex, setNightlifeBeatIndex] = useState(0)
   const [userLocation, setUserLocation] = useState(DEMO_LOCATION)
   const [locationLabel, setLocationLabel] = useState('Observatory, Cape Town')
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null)
@@ -339,6 +381,9 @@ function App() {
 
   const nearbyCount = visibleActivities.length
   const selectedEvent = publicEvents[eventFocus]
+  const selectedNightlifeStory = nightlifeStories.find((story) => story.id === nightlifeStoryId) ?? nightlifeStories[0]
+  const selectedNightlifeBeat = selectedNightlifeStory.beats[nightlifeBeatIndex] ?? selectedNightlifeStory.beats[0]
+  const activeCrowdDots = Math.round(selectedNightlifeBeat.activity / 100 * 24)
 
   function showNotification(message: string) {
     setNotification(message)
@@ -490,6 +535,7 @@ function App() {
     { label: 'Live', icon: Compass },
     { label: 'Create', icon: Plus },
     { label: 'Events', icon: Ticket },
+    { label: 'Nightlife', icon: MoonStar },
     { label: 'Heatmap', icon: MapPin },
     { label: 'Forecast', icon: CloudSun },
   ]
@@ -503,7 +549,7 @@ function App() {
         </a>
         <nav className="primary-nav" aria-label="Main navigation">
           {navItems.map(({ label, icon: Icon }) => (
-            <button className={`nav-item ${page === label ? 'is-active' : ''}`} key={label} onClick={() => setPage(label)} type="button">
+            <button aria-label={label} className={`nav-item ${page === label ? 'is-active' : ''}`} key={label} onClick={() => setPage(label)} type="button">
               <Icon size={16} /><span>{label}</span>
             </button>
           ))}
@@ -631,6 +677,108 @@ function App() {
               <button className="primary-button" onClick={() => showNotification('Ticket checkout is not connected in this demo yet.')} type="button"><Ticket size={16} /> Get tickets <ArrowUpRight size={15} /></button>
             </article>
             <p className="prototype-note">Event listings and ticket checkout are sample UI and are not connected to event organisers.</p>
+          </section>
+        )}
+
+        {page === 'Nightlife' && (
+          <section className="nightlife-page">
+            <div className="page-intro nightlife-intro">
+              <div>
+                <p className="eyebrow">COLLEGE NIGHTS, SIDE QUEST STYLE</p>
+                <h1>Follow the <em>night.</em></h1>
+                <p className="welcome-subtitle">Watch one place shift from first meet-up to late-night energy, chapter by chapter.</p>
+              </div>
+              <span className="nightlife-icon"><MoonStar size={25} /></span>
+            </div>
+
+            <div className="nightlife-place-picker">
+              <label>
+                <span>Choose a place</span>
+                <select
+                  aria-label="Choose a nightlife place"
+                  onChange={(event) => {
+                    setNightlifeStoryId(event.target.value)
+                    setNightlifeBeatIndex(0)
+                  }}
+                  value={nightlifeStoryId}
+                >
+                  {nightlifeStories.map((story) => (
+                    <option key={story.id} value={story.id}>{story.place} · {story.area}</option>
+                  ))}
+                </select>
+              </label>
+              <span className="nightlife-place-type"><MapPin size={14} /> {selectedNightlifeStory.type}</span>
+            </div>
+
+            <div className="nightlife-story-grid">
+              <article className="nightlife-scene">
+                <div className="nightlife-scene-heading">
+                  <span>{selectedNightlifeStory.area} · {selectedNightlifeBeat.time}</span>
+                  <strong>{selectedNightlifeBeat.activity}% activity</strong>
+                </div>
+                <div
+                  aria-label={`Sample crowd activity at ${selectedNightlifeStory.place}: ${selectedNightlifeBeat.activity} percent`}
+                  className="nightlife-visual"
+                  role="img"
+                >
+                  <span className="nightlife-road nightlife-road-main" />
+                  <span className="nightlife-road nightlife-road-cross" />
+                  <span className="nightlife-venue-label">{selectedNightlifeStory.place}</span>
+                  <div className="nightlife-crowd">
+                    {Array.from({ length: 24 }, (_, index) => (
+                      <span
+                        className={index < activeCrowdDots ? 'is-active' : ''}
+                        key={index}
+                      />
+                    ))}
+                  </div>
+                  <span className="nightlife-map-caption">STORY MAP · SAMPLE CROWD</span>
+                </div>
+                <div className="nightlife-progress" aria-label={`${selectedNightlifeBeat.activity}% sample activity`}>
+                  <span style={{ width: `${selectedNightlifeBeat.activity}%` }} />
+                </div>
+                <div className="nightlife-scene-copy">
+                  <p className="eyebrow">CHAPTER {String(nightlifeBeatIndex + 1).padStart(2, '0')} / {selectedNightlifeStory.beats.length}</p>
+                  <h2>{selectedNightlifeBeat.title}</h2>
+                  <p>{selectedNightlifeBeat.story}</p>
+                </div>
+              </article>
+
+              <aside className="nightlife-timeline">
+                <p className="eyebrow">THE NIGHT, IN CHAPTERS</p>
+                <h2>{selectedNightlifeStory.place}</h2>
+                <p className="nightlife-timeline-intro">Select a moment to see how this sample night builds and winds down.</p>
+                <div aria-label={`${selectedNightlifeStory.place} sample timeline`} className="nightlife-beats" role="group">
+                  {selectedNightlifeStory.beats.map((beat, index) => (
+                    <button
+                      aria-pressed={nightlifeBeatIndex === index}
+                      className={`nightlife-beat ${nightlifeBeatIndex === index ? 'is-active' : ''}`}
+                      key={beat.time}
+                      onClick={() => setNightlifeBeatIndex(index)}
+                      type="button"
+                    >
+                      <span className="nightlife-beat-index">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="nightlife-beat-copy">
+                        <small>{beat.time} · {beat.activity}% activity</small>
+                        <strong>{beat.title}</strong>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="nightlife-safety-note">
+                  Crowd levels are illustrative samples—not live occupancy, venue capacity, or individual tracking.
+                </div>
+              </aside>
+            </div>
+
+            <div className="nightlife-cta">
+              <div>
+                <p className="eyebrow">MAKE YOUR OWN CHAPTER</p>
+                <h2>Turn the next stop into a side quest.</h2>
+              </div>
+              <button className="primary-button" onClick={() => setPage('Create')} type="button"><Plus size={16} /> Plan a side quest</button>
+            </div>
+            <p className="prototype-note">This storytelling timeline uses sample data. No live venue, crowd, event, or safety feed is connected.</p>
           </section>
         )}
 
