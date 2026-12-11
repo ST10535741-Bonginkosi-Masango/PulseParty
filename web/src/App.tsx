@@ -737,7 +737,7 @@ function App() {
                 <div className="nightlife-progress" aria-label={`${selectedNightlifeBeat.activity}% sample activity`}>
                   <span style={{ width: `${selectedNightlifeBeat.activity}%` }} />
                 </div>
-                <div className="nightlife-scene-copy">
+                <div aria-atomic="true" aria-live="polite" className="nightlife-scene-copy">
                   <p className="eyebrow">CHAPTER {String(nightlifeBeatIndex + 1).padStart(2, '0')} / {selectedNightlifeStory.beats.length}</p>
                   <h2>{selectedNightlifeBeat.title}</h2>
                   <p>{selectedNightlifeBeat.story}</p>
