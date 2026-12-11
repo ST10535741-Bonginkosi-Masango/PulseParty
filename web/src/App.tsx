@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   Activity as ActivityIcon,
   ArrowUpRight,
@@ -179,9 +179,11 @@ const initialActivities: Activity[] = [
 ]
 
 const publicEvents = [
-  { title: 'Lentedag', venue: 'Rondebosch Common', area: 'Rondebosch', date: dateOffset(1), time: '09:00', kind: 'Community day', crowd: 92 },
-  { title: 'Sunset Jazz Sessions', venue: 'The Courtyard', area: 'Woodstock', date: dateOffset(1), time: '19:30', kind: 'Live music', crowd: 84 },
-  { title: 'Indie Nights', venue: 'The Gardens Hall', area: 'Gardens', date: dateOffset(7), time: '20:00', kind: 'Concert', crowd: 76 },
+  { title: 'Sunset Live Festival', venue: 'Green Point Park', area: 'Green Point', date: dateOffset(1), time: '18:30', kind: 'Concert', crowd: 92, image: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1000&q=85' },
+  { title: 'Lentedag', venue: 'Rondebosch Common', area: 'Rondebosch', date: dateOffset(2), time: '09:00', kind: 'Festival', crowd: 84, image: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1000&q=85' },
+  { title: 'Neighbourhood Night Market', venue: 'The Old Biscuit Mill', area: 'Woodstock', date: dateOffset(3), time: '17:00', kind: 'Market', crowd: 88, image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1000&q=85' },
+  { title: 'Cape Town Match Night', venue: 'Cape Town Stadium', area: 'Green Point', date: dateOffset(5), time: '19:00', kind: 'Sports', crowd: 96, image: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=85' },
+  { title: 'Jazz After Dark', venue: 'The Blue Room', area: 'City Centre', date: dateOffset(7), time: '20:00', kind: 'Live music', crowd: 76, image: 'https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1000&q=85' },
 ]
 
 const nightlifeStories = [
@@ -189,9 +191,9 @@ const nightlifeStories = [
     id: 'lower-main-road',
     place: 'Lower Main Road',
     area: 'Observatory',
-    type: 'Student night out',
+    type: 'Popular nightlife strip',
     beats: [
-      { time: '18:00', activity: 14, title: 'The first plans land', story: 'A few campus groups meet for food. The street is still easy to move through.' },
+      { time: '18:00', activity: 14, title: 'The first plans land', story: 'Friends start meeting for food. The street is still easy to move through.' },
       { time: '20:00', activity: 38, title: 'Small quests connect', story: 'Dinner plans turn into live music, late coffee, and friends joining along the way.' },
       { time: '22:00', activity: 69, title: 'The strip comes alive', story: 'More venues fill in and groups start choosing their next stop together.' },
       { time: '00:00', activity: 91, title: 'Peak of the night', story: 'The busiest chapter in this sample story. Plan a calm route home before heading out.' },
@@ -201,7 +203,7 @@ const nightlifeStories = [
     id: 'long-street',
     place: 'Long Street',
     area: 'Cape Town CBD',
-    type: 'City nightlife',
+    type: 'City-centre hotspot',
     beats: [
       { time: '18:00', activity: 19, title: 'The evening starts slowly', story: 'Early diners and small groups begin arriving around the city centre.' },
       { time: '20:00', activity: 47, title: 'More places join in', story: 'Restaurants and music spots bring a steady flow of people into the area.' },
@@ -210,15 +212,15 @@ const nightlifeStories = [
     ],
   },
   {
-    id: 'campus-green',
-    place: 'Campus Green',
-    area: 'Rondebosch',
-    type: 'Campus evening',
+    id: 'va-waterfront',
+    place: 'V&A Waterfront',
+    area: 'Waterfront',
+    type: 'Waterfront hotspot',
     beats: [
-      { time: '17:00', activity: 11, title: 'The first meet-up', story: 'A few students gather after the day’s classes and make a plan for the evening.' },
-      { time: '19:00', activity: 34, title: 'Friends bring friends', story: 'Study breaks become food runs and low-key group activities.' },
-      { time: '21:00', activity: 58, title: 'A shared campus moment', story: 'More small groups cross paths around the green in this sample timeline.' },
-      { time: '23:00', activity: 26, title: 'The night winds down', story: 'The crowd thins as people head home in groups or arrange a safe ride.' },
+      { time: '17:00', activity: 28, title: 'The waterfront wakes up', story: 'After-work meetups, visitors, and locals start filling the restaurants and promenade.' },
+      { time: '19:00', activity: 63, title: 'Dinner turns into a wander', story: 'Music, dinner plans, and the waterfront bring more people into the area.' },
+      { time: '21:00', activity: 87, title: 'The busiest chapter', story: 'The evening peak in this sample story, with venues and public spaces at their liveliest.' },
+      { time: '23:00', activity: 42, title: 'A softer finish', story: 'The area quiets down as visitors head to their next stop or arrange a ride home.' },
     ],
   },
 ]
@@ -342,6 +344,7 @@ function App() {
   const [eventFocus, setEventFocus] = useState(0)
   const [nightlifeStoryId, setNightlifeStoryId] = useState(nightlifeStories[0].id)
   const [nightlifeBeatIndex, setNightlifeBeatIndex] = useState(0)
+  const nightlifeBeatsRef = useRef<HTMLDivElement>(null)
   const [userLocation, setUserLocation] = useState(DEMO_LOCATION)
   const [locationLabel, setLocationLabel] = useState('Observatory, Cape Town')
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null)
@@ -384,6 +387,26 @@ function App() {
   const selectedNightlifeStory = nightlifeStories.find((story) => story.id === nightlifeStoryId) ?? nightlifeStories[0]
   const selectedNightlifeBeat = selectedNightlifeStory.beats[nightlifeBeatIndex] ?? selectedNightlifeStory.beats[0]
   const activeCrowdDots = Math.round(selectedNightlifeBeat.activity / 100 * 24)
+
+  useEffect(() => {
+    if (page !== 'Nightlife' || !nightlifeBeatsRef.current) return
+
+    const triggerTop = Math.round(window.innerHeight * 0.62)
+    const triggerBottom = Math.round(window.innerHeight * 0.2)
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const activeEntry = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((left, right) => right.intersectionRatio - left.intersectionRatio)[0]
+        const index = Number((activeEntry?.target as HTMLElement | undefined)?.dataset.beatIndex)
+        if (Number.isInteger(index)) setNightlifeBeatIndex(index)
+      },
+      { rootMargin: `-${triggerTop}px 0px -${triggerBottom}px 0px`, threshold: [0, 0.25, 0.5, 0.75, 1] },
+    )
+
+    nightlifeBeatsRef.current.querySelectorAll('[data-beat-index]').forEach((beat) => observer.observe(beat))
+    return () => observer.disconnect()
+  }, [page, selectedNightlifeStory.id])
 
   function showNotification(message: string) {
     setNotification(message)
@@ -549,7 +572,17 @@ function App() {
         </a>
         <nav className="primary-nav" aria-label="Main navigation">
           {navItems.map(({ label, icon: Icon }) => (
-            <button aria-label={label} className={`nav-item ${page === label ? 'is-active' : ''}`} key={label} onClick={() => setPage(label)} type="button">
+            <button
+              aria-label={label}
+              className={`nav-item ${page === label ? 'is-active' : ''}`}
+              key={label}
+              onClick={() => {
+                setPage(label)
+                if (label === 'Nightlife') setNightlifeBeatIndex(0)
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }}
+              type="button"
+            >
               <Icon size={16} /><span>{label}</span>
             </button>
           ))}
@@ -657,18 +690,27 @@ function App() {
             <div className="coverflow-wrap">
               <button className="coverflow-arrow" type="button" aria-label="Previous event" onClick={() => setEventFocus((eventFocus + publicEvents.length - 1) % publicEvents.length)}><ChevronLeft size={21} /></button>
               <div className="coverflow" aria-label="Featured public events">
-                {publicEvents.map((event, index) => (
-                  <button
-                    className={`cover-event cover-event-${index} ${eventFocus === index ? 'is-focused' : ''}`}
-                    key={event.title}
-                    onClick={() => setEventFocus(index)}
-                    type="button"
-                    aria-pressed={eventFocus === index}
-                  >
-                    <span className="event-art"><span>{event.kind}</span><i>{event.title === 'Lentedag' ? 'L' : event.title === 'Indie Nights' ? 'N' : 'J'}</i></span>
-                    <span className="cover-event-info"><strong>{event.title}</strong><small>{formatActivityDate(event.date, event.time)} · {event.area}</small></span>
-                  </button>
-                ))}
+                {publicEvents.map((event, index) => {
+                  const position = (index - eventFocus + publicEvents.length + Math.floor(publicEvents.length / 2)) % publicEvents.length - Math.floor(publicEvents.length / 2)
+                  return (
+                    <button
+                      aria-label={`${event.kind}: ${event.title}, ${event.area}`}
+                      aria-pressed={eventFocus === index}
+                      className="cover-event"
+                      data-position={position}
+                      key={event.title}
+                      onClick={() => setEventFocus(index)}
+                      style={{ backgroundImage: `url("${event.image}")` }}
+                      type="button"
+                    >
+                      <span className="event-kind-tag">{event.kind}</span>
+                      <span className="cover-event-overlay">
+                        <strong>{event.title}</strong>
+                        <small>{event.area} · {formatActivityDate(event.date, event.time)}</small>
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
               <button className="coverflow-arrow" type="button" aria-label="Next event" onClick={() => setEventFocus((eventFocus + 1) % publicEvents.length)}><ChevronRight size={21} /></button>
             </div>
@@ -676,7 +718,7 @@ function App() {
               <div><p className="eyebrow">{selectedEvent.kind} <span>·</span> {selectedEvent.area.toUpperCase()}</p><h2>{selectedEvent.title}</h2><p>{selectedEvent.venue} · {formatActivityDate(selectedEvent.date, selectedEvent.time)}</p></div>
               <button className="primary-button" onClick={() => showNotification('Ticket checkout is not connected in this demo yet.')} type="button"><Ticket size={16} /> Get tickets <ArrowUpRight size={15} /></button>
             </article>
-            <p className="prototype-note">Event listings and ticket checkout are sample UI and are not connected to event organisers.</p>
+            <p className="prototype-note">Event listings and photo cards are sample content. Ticket checkout is not connected to event organisers.</p>
           </section>
         )}
 
@@ -684,9 +726,9 @@ function App() {
           <section className="nightlife-page">
             <div className="page-intro nightlife-intro">
               <div>
-                <p className="eyebrow">COLLEGE NIGHTS, SIDE QUEST STYLE</p>
-                <h1>Follow the <em>night.</em></h1>
-                <p className="welcome-subtitle">Watch one place shift from first meet-up to late-night energy, chapter by chapter.</p>
+                <p className="eyebrow">THE CITY AFTER DARK</p>
+                <h1>Follow the <em>crowd.</em></h1>
+                <p className="welcome-subtitle">Scroll through how the city’s busiest spots fill up and wind down through the night.</p>
               </div>
               <span className="nightlife-icon"><MoonStar size={25} /></span>
             </div>
@@ -699,6 +741,7 @@ function App() {
                   onChange={(event) => {
                     setNightlifeStoryId(event.target.value)
                     setNightlifeBeatIndex(0)
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
                   }}
                   value={nightlifeStoryId}
                 >
@@ -747,22 +790,22 @@ function App() {
               <aside className="nightlife-timeline">
                 <p className="eyebrow">THE NIGHT, IN CHAPTERS</p>
                 <h2>{selectedNightlifeStory.place}</h2>
-                <p className="nightlife-timeline-intro">Select a moment to see how this sample night builds and winds down.</p>
-                <div aria-label={`${selectedNightlifeStory.place} sample timeline`} className="nightlife-beats" role="group">
+                <p className="nightlife-timeline-intro">Scroll through the night to watch this sample place fill and wind down.</p>
+                <div aria-label={`${selectedNightlifeStory.place} sample timeline`} className="nightlife-beats" ref={nightlifeBeatsRef}>
                   {selectedNightlifeStory.beats.map((beat, index) => (
-                    <button
-                      aria-pressed={nightlifeBeatIndex === index}
+                    <article
+                      aria-current={nightlifeBeatIndex === index ? 'step' : undefined}
                       className={`nightlife-beat ${nightlifeBeatIndex === index ? 'is-active' : ''}`}
+                      data-beat-index={index}
                       key={beat.time}
-                      onClick={() => setNightlifeBeatIndex(index)}
-                      type="button"
                     >
                       <span className="nightlife-beat-index">{String(index + 1).padStart(2, '0')}</span>
                       <span className="nightlife-beat-copy">
                         <small>{beat.time} · {beat.activity}% activity</small>
                         <strong>{beat.title}</strong>
+                        <span>{beat.story}</span>
                       </span>
-                    </button>
+                    </article>
                   ))}
                 </div>
                 <div className="nightlife-safety-note">
