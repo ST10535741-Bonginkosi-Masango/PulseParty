@@ -456,23 +456,47 @@ function App() {
   const selectedNightlifeBeat = selectedNightlifeStory.beats[nightlifeBeatIndex] ?? selectedNightlifeStory.beats[0]
 
   useEffect(() => {
-    if (page !== 'Nightlife' || !nightlifeBeatsRef.current) return
+    const beatsContainer = nightlifeBeatsRef.current
+    if (page !== 'Nightlife' || !beatsContainer) return
 
-    const triggerTop = Math.round(window.innerHeight * 0.62)
-    const triggerBottom = Math.round(window.innerHeight * 0.2)
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const activeEntry = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((left, right) => right.intersectionRatio - left.intersectionRatio)[0]
-        const index = Number((activeEntry?.target as HTMLElement | undefined)?.dataset.beatIndex)
-        if (Number.isInteger(index)) setNightlifeBeatIndex(index)
-      },
-      { rootMargin: `-${triggerTop}px 0px -${triggerBottom}px 0px`, threshold: [0, 0.25, 0.5, 0.75, 1] },
-    )
+    let observer: IntersectionObserver | null = null
+    const observeBeats = () => {
+      observer?.disconnect()
+      const isScrollable = ['auto', 'scroll'].includes(getComputedStyle(beatsContainer).overflowY)
+      const root = isScrollable ? beatsContainer : null
+      const rootHeight = root?.clientHeight ?? window.innerHeight
+      const triggerTop = Math.round(rootHeight * 0.62)
+      const triggerBottom = Math.round(rootHeight * 0.2)
+      const chapters = Array.from(beatsContainer.querySelectorAll<HTMLElement>('[data-beat-index]'))
 
-    nightlifeBeatsRef.current.querySelectorAll('[data-beat-index]').forEach((beat) => observer.observe(beat))
-    return () => observer.disconnect()
+      observer = new IntersectionObserver(
+        () => {
+          const rootBounds = root?.getBoundingClientRect()
+          const bandTop = (rootBounds?.top ?? 0) + triggerTop
+          const bandBottom = (rootBounds?.bottom ?? window.innerHeight) - triggerBottom
+          const activeChapter = chapters
+            .map((chapter) => {
+              const bounds = chapter.getBoundingClientRect()
+              const visibleHeight = Math.max(0, Math.min(bounds.bottom, bandBottom) - Math.max(bounds.top, bandTop))
+              return { chapter, ratio: visibleHeight / Math.max(bounds.height, 1), visibleHeight }
+            })
+            .filter((candidate) => candidate.visibleHeight > 0)
+            .sort((left, right) => right.ratio - left.ratio)[0]?.chapter
+          const index = Number(activeChapter?.dataset.beatIndex)
+          if (Number.isInteger(index)) setNightlifeBeatIndex(index)
+        },
+        { root, rootMargin: `-${triggerTop}px 0px -${triggerBottom}px 0px`, threshold: [0, 0.25, 0.5, 0.75, 1] },
+      )
+
+      chapters.forEach((chapter) => observer?.observe(chapter))
+    }
+
+    observeBeats()
+    window.addEventListener('resize', observeBeats)
+    return () => {
+      window.removeEventListener('resize', observeBeats)
+      observer?.disconnect()
+    }
   }, [page, selectedNightlifeStory.id])
 
   function showNotification(message: string) {

@@ -2113,12 +2113,59 @@ p {
   }
 
   .nightlife-story-grid {
+    height: calc(100vh - 140px);
+    height: calc(100dvh - 140px);
+    position: sticky;
+    z-index: 10;
+    top: 78px;
     grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+    overflow: hidden;
+    background: var(--paper);
   }
 
   .nightlife-scene {
     position: static;
     top: auto;
+    min-height: 0;
+    padding: 12px 16px;
+  }
+
+  .nightlife-visual {
+    height: clamp(125px, 18vh, 185px);
+    margin: 9px 0 0;
+  }
+
+  .nightlife-progress,
+  .nightlife-scene-copy {
+    display: none;
+  }
+
+  .nightlife-timeline {
+    height: 100%;
+    min-height: 0;
+    align-self: stretch;
+    display: grid;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    overflow: hidden;
+    padding: 14px 17px;
+  }
+
+  .nightlife-timeline-intro {
+    margin-bottom: 8px;
+  }
+
+  .nightlife-beats {
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .nightlife-beat {
+    min-height: 20vh;
+    padding: 14px 9px;
   }
 }
 
@@ -2299,6 +2346,10 @@ p {
     width: 100%;
   }
 
+  .nightlife-story-grid {
+    top: 65px;
+  }
+
   .nightlife-place-type {
     align-self: flex-start;
   }
@@ -2310,7 +2361,7 @@ p {
   }
 
   .nightlife-visual {
-    height: 220px;
+    height: clamp(125px, 18vh, 185px);
   }
 
   .nightlife-scene-copy h2 {
