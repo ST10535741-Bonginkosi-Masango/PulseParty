@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   Activity as ActivityIcon,
   ArrowUpRight,
@@ -58,10 +58,36 @@ type Activity = {
   hostedByMe?: boolean
 }
 
+type HostedEvent = {
+  id: string
+  title: string
+  venue: string
+  area: string
+  date: string
+  time: string
+  kind: string
+  ticketPrice: number
+  capacity: number
+  agePolicy: string
+  attendeeRules: string
+  description: string
+}
+
+type NightlifeBeat = {
+  time: string
+  activity: number
+  title: string
+  story: string
+  spot: string
+  location: [number, number]
+}
+
 const STORAGE_KEY = 'pulseparty.activities.v1'
 const REQUESTS_KEY = 'pulseparty.requests.v1'
 const SAVED_KEY = 'pulseparty.saved.v1'
 const BLOCKED_KEY = 'pulseparty.blocked-hosts.v1'
+const HOSTED_EVENTS_KEY = 'pulseparty.hosted-events.v1'
+const EVENT_FEE_RATE = 0.1
 const DEMO_LOCATION: [number, number] = [-33.9378, 18.4678]
 const today = new Date()
 const localDateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -179,46 +205,48 @@ const initialActivities: Activity[] = [
 ]
 
 const publicEvents = [
-  { title: 'Lentedag', venue: 'Rondebosch Common', area: 'Rondebosch', date: dateOffset(1), time: '09:00', kind: 'Community day', crowd: 92 },
-  { title: 'Sunset Jazz Sessions', venue: 'The Courtyard', area: 'Woodstock', date: dateOffset(1), time: '19:30', kind: 'Live music', crowd: 84 },
-  { title: 'Indie Nights', venue: 'The Gardens Hall', area: 'Gardens', date: dateOffset(7), time: '20:00', kind: 'Concert', crowd: 76 },
+  { title: 'Sunset Live Festival', venue: 'Green Point Park', area: 'Green Point', date: dateOffset(1), time: '18:30', kind: 'Concert', crowd: 92, image: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1000&q=85' },
+  { title: 'Lentedag', venue: 'Rondebosch Common', area: 'Rondebosch', date: dateOffset(2), time: '09:00', kind: 'Festival', crowd: 84, image: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1000&q=85' },
+  { title: 'Neighbourhood Night Market', venue: 'The Old Biscuit Mill', area: 'Woodstock', date: dateOffset(3), time: '17:00', kind: 'Market', crowd: 88, image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1000&q=85' },
+  { title: 'Cape Town Match Night', venue: 'Cape Town Stadium', area: 'Green Point', date: dateOffset(5), time: '19:00', kind: 'Sports', crowd: 96, image: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=85' },
+  { title: 'Jazz After Dark', venue: 'The Blue Room', area: 'City Centre', date: dateOffset(7), time: '20:00', kind: 'Live music', crowd: 76, image: 'https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1000&q=85' },
 ]
 
-const nightlifeStories = [
+const nightlifeStories: { id: string; place: string; area: string; type: string; beats: NightlifeBeat[] }[] = [
   {
     id: 'lower-main-road',
     place: 'Lower Main Road',
     area: 'Observatory',
-    type: 'Student night out',
+    type: 'Popular nightlife strip',
     beats: [
-      { time: '18:00', activity: 14, title: 'The first plans land', story: 'A few campus groups meet for food. The street is still easy to move through.' },
-      { time: '20:00', activity: 38, title: 'Small quests connect', story: 'Dinner plans turn into live music, late coffee, and friends joining along the way.' },
-      { time: '22:00', activity: 69, title: 'The strip comes alive', story: 'More venues fill in and groups start choosing their next stop together.' },
-      { time: '00:00', activity: 91, title: 'Peak of the night', story: 'The busiest chapter in this sample story. Plan a calm route home before heading out.' },
+      { time: '18:00', activity: 14, title: 'The first plans land', story: 'Friends start meeting for food. The street is still easy to move through.', spot: 'Dinner strip', location: [-33.9384, 18.4666] },
+      { time: '20:00', activity: 38, title: 'Small quests connect', story: 'Dinner plans turn into live music, late coffee, and friends joining along the way.', spot: 'Live-music cluster', location: [-33.9371, 18.4682] },
+      { time: '22:00', activity: 69, title: 'The strip comes alive', story: 'More venues fill in and groups start choosing their next stop together.', spot: 'Venue row', location: [-33.9362, 18.4672] },
+      { time: '00:00', activity: 91, title: 'Peak of the night', story: 'The busiest chapter in this sample story. Plan a calm route home before heading out.', spot: 'Late-night hub', location: [-33.9378, 18.4692] },
     ],
   },
   {
     id: 'long-street',
     place: 'Long Street',
     area: 'Cape Town CBD',
-    type: 'City nightlife',
+    type: 'City-centre hotspot',
     beats: [
-      { time: '18:00', activity: 19, title: 'The evening starts slowly', story: 'Early diners and small groups begin arriving around the city centre.' },
-      { time: '20:00', activity: 47, title: 'More places join in', story: 'Restaurants and music spots bring a steady flow of people into the area.' },
-      { time: '22:00', activity: 78, title: 'A lively middle chapter', story: 'The sample crowd builds as more groups move between venues.' },
-      { time: '00:00', activity: 86, title: 'Late-night energy', story: 'The area stays busy in this example. Keep your group together and use trusted transport.' },
+      { time: '18:00', activity: 19, title: 'The evening starts slowly', story: 'Early diners and small groups begin arriving around the city centre.', spot: 'Early-evening corner', location: [-33.9234, 18.4174] },
+      { time: '20:00', activity: 47, title: 'More places join in', story: 'Restaurants and music spots bring a steady flow of people into the area.', spot: 'Restaurant cluster', location: [-33.9241, 18.4186] },
+      { time: '22:00', activity: 78, title: 'A lively middle chapter', story: 'The sample crowd builds as more groups move between venues.', spot: 'Music-and-dining row', location: [-33.9252, 18.4178] },
+      { time: '00:00', activity: 86, title: 'Late-night energy', story: 'The area stays busy in this example. Keep your group together and use trusted transport.', spot: 'Late-night hub', location: [-33.9245, 18.4158] },
     ],
   },
   {
-    id: 'campus-green',
-    place: 'Campus Green',
-    area: 'Rondebosch',
-    type: 'Campus evening',
+    id: 'va-waterfront',
+    place: 'V&A Waterfront',
+    area: 'Waterfront',
+    type: 'Waterfront hotspot',
     beats: [
-      { time: '17:00', activity: 11, title: 'The first meet-up', story: 'A few students gather after the day’s classes and make a plan for the evening.' },
-      { time: '19:00', activity: 34, title: 'Friends bring friends', story: 'Study breaks become food runs and low-key group activities.' },
-      { time: '21:00', activity: 58, title: 'A shared campus moment', story: 'More small groups cross paths around the green in this sample timeline.' },
-      { time: '23:00', activity: 26, title: 'The night winds down', story: 'The crowd thins as people head home in groups or arrange a safe ride.' },
+      { time: '17:00', activity: 28, title: 'The waterfront wakes up', story: 'After-work meetups, visitors, and locals start filling the restaurants and promenade.', spot: 'Promenade meet-up', location: [-33.9076, 18.4206] },
+      { time: '19:00', activity: 63, title: 'Dinner turns into a wander', story: 'Music, dinner plans, and the waterfront bring more people into the area.', spot: 'Restaurant terrace', location: [-33.9088, 18.4214] },
+      { time: '21:00', activity: 87, title: 'The busiest chapter', story: 'The evening peak in this sample story, with venues and public spaces at their liveliest.', spot: 'Evening peak', location: [-33.9068, 18.4198] },
+      { time: '23:00', activity: 42, title: 'A softer finish', story: 'The area quiets down as visitors head to their next stop or arrange a ride home.', spot: 'Quieter waterfront', location: [-33.9094, 18.4197] },
     ],
   },
 ]
@@ -258,6 +286,29 @@ function isActivity(value: unknown): value is Activity {
   )
 }
 
+function isHostedEvent(value: unknown): value is HostedEvent {
+  if (typeof value !== 'object' || value === null) return false
+  const item = value as Record<string, unknown>
+  return (
+    typeof item.id === 'string' &&
+    typeof item.title === 'string' &&
+    typeof item.venue === 'string' &&
+    typeof item.area === 'string' &&
+    typeof item.date === 'string' &&
+    typeof item.time === 'string' &&
+    typeof item.kind === 'string' &&
+    typeof item.ticketPrice === 'number' &&
+    Number.isFinite(item.ticketPrice) &&
+    item.ticketPrice >= 0 &&
+    typeof item.capacity === 'number' &&
+    Number.isInteger(item.capacity) &&
+    item.capacity > 0 &&
+    typeof item.agePolicy === 'string' &&
+    typeof item.attendeeRules === 'string' &&
+    typeof item.description === 'string'
+  )
+}
+
 function isGenderOption(value: string): value is GenderOption {
   return genderOptions.some((option) => option === value)
 }
@@ -293,8 +344,18 @@ function loadStoredState() {
       }
       activities = parsed
     }
+    const rawHostedEvents = window.localStorage.getItem(HOSTED_EVENTS_KEY)
+    let hostedEvents: HostedEvent[] = []
+    if (rawHostedEvents) {
+      const parsed: unknown = JSON.parse(rawHostedEvents)
+      if (!Array.isArray(parsed) || !parsed.every(isHostedEvent)) {
+        throw new Error('Saved hosted events are in an unsupported format.')
+      }
+      hostedEvents = parsed
+    }
     return {
       activities,
+      hostedEvents,
       requests: getStoredList(REQUESTS_KEY),
       saved: getStoredList(SAVED_KEY),
       blockedHosts: getStoredList(BLOCKED_KEY),
@@ -303,6 +364,7 @@ function loadStoredState() {
   } catch (error) {
     return {
       activities: [],
+      hostedEvents: [],
       requests: [],
       saved: [],
       blockedHosts: [],
@@ -321,6 +383,10 @@ function formatActivityDate(date: string, time: string) {
   return `${dateLabel}, ${value.toLocaleTimeString('en-ZA', { hour: 'numeric', minute: '2-digit' })}`
 }
 
+function formatRand(amount: number) {
+  return new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(amount)
+}
+
 function distanceInMeters(from: [number, number], to: [number, number]) {
   const radians = (degrees: number) => degrees * Math.PI / 180
   const [lat1, lng1] = from.map(radians)
@@ -334,14 +400,17 @@ function distanceInMeters(from: [number, number], to: [number, number]) {
 function App() {
   const [storedState] = useState(loadStoredState)
   const [activities, setActivities] = useState(() => [...storedState.activities, ...initialActivities])
+  const [hostedEvents, setHostedEvents] = useState(storedState.hostedEvents)
   const [requests, setRequests] = useState(storedState.requests)
   const [saved, setSaved] = useState(storedState.saved)
   const [blockedHosts, setBlockedHosts] = useState(storedState.blockedHosts)
   const [page, setPage] = useState<Page>('Live')
   const [query, setQuery] = useState('')
   const [eventFocus, setEventFocus] = useState(0)
+  const [isHostEventOpen, setIsHostEventOpen] = useState(false)
   const [nightlifeStoryId, setNightlifeStoryId] = useState(nightlifeStories[0].id)
   const [nightlifeBeatIndex, setNightlifeBeatIndex] = useState(0)
+  const nightlifeBeatsRef = useRef<HTMLDivElement>(null)
   const [userLocation, setUserLocation] = useState(DEMO_LOCATION)
   const [locationLabel, setLocationLabel] = useState('Observatory, Cape Town')
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null)
@@ -350,11 +419,13 @@ function App() {
   const [notification, setNotification] = useState('')
   const [storageError, setStorageError] = useState(storedState.error)
 
-  function persist(key: string, value: unknown) {
+  function persist(key: string, value: unknown): boolean {
     try {
       window.localStorage.setItem(key, JSON.stringify(value))
+      return true
     } catch (error) {
       setStorageError(error instanceof Error ? error.message : 'Your changes could not be saved.')
+      return false
     }
   }
 
@@ -383,7 +454,50 @@ function App() {
   const selectedEvent = publicEvents[eventFocus]
   const selectedNightlifeStory = nightlifeStories.find((story) => story.id === nightlifeStoryId) ?? nightlifeStories[0]
   const selectedNightlifeBeat = selectedNightlifeStory.beats[nightlifeBeatIndex] ?? selectedNightlifeStory.beats[0]
-  const activeCrowdDots = Math.round(selectedNightlifeBeat.activity / 100 * 24)
+
+  useEffect(() => {
+    const beatsContainer = nightlifeBeatsRef.current
+    if (page !== 'Nightlife' || !beatsContainer) return
+
+    let observer: IntersectionObserver | null = null
+    const observeBeats = () => {
+      observer?.disconnect()
+      const isScrollable = ['auto', 'scroll'].includes(getComputedStyle(beatsContainer).overflowY)
+      const root = isScrollable ? beatsContainer : null
+      const rootHeight = root?.clientHeight ?? window.innerHeight
+      const triggerTop = Math.round(rootHeight * (root ? 0.3 : 0.62))
+      const triggerBottom = Math.round(rootHeight * (root ? 0.4 : 0.2))
+      const chapters = Array.from(beatsContainer.querySelectorAll<HTMLElement>('[data-beat-index]'))
+
+      observer = new IntersectionObserver(
+        () => {
+          const rootBounds = root?.getBoundingClientRect()
+          const bandTop = (rootBounds?.top ?? 0) + triggerTop
+          const bandBottom = (rootBounds?.bottom ?? window.innerHeight) - triggerBottom
+          const activeChapter = chapters
+            .map((chapter) => {
+              const bounds = chapter.getBoundingClientRect()
+              const visibleHeight = Math.max(0, Math.min(bounds.bottom, bandBottom) - Math.max(bounds.top, bandTop))
+              return { chapter, ratio: visibleHeight / Math.max(bounds.height, 1), visibleHeight }
+            })
+            .filter((candidate) => candidate.visibleHeight > 0)
+            .sort((left, right) => right.ratio - left.ratio)[0]?.chapter
+          const index = Number(activeChapter?.dataset.beatIndex)
+          if (Number.isInteger(index)) setNightlifeBeatIndex(index)
+        },
+        { root, rootMargin: `-${triggerTop}px 0px -${triggerBottom}px 0px`, threshold: [0, 0.25, 0.5, 0.75, 1] },
+      )
+
+      chapters.forEach((chapter) => observer?.observe(chapter))
+    }
+
+    observeBeats()
+    window.addEventListener('resize', observeBeats)
+    return () => {
+      window.removeEventListener('resize', observeBeats)
+      observer?.disconnect()
+    }
+  }, [page, selectedNightlifeStory.id])
 
   function showNotification(message: string) {
     setNotification(message)
@@ -491,6 +605,56 @@ function App() {
     showNotification(activityToEdit ? 'Your activity was updated on this device.' : 'Activity saved on this device; it is not visible to other users.')
   }
 
+  function createHostedEvent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
+    const title = String(formData.get('title') ?? '').trim()
+    const venue = String(formData.get('venue') ?? '').trim()
+    const area = String(formData.get('area') ?? '')
+    const date = String(formData.get('date') ?? '')
+    const time = String(formData.get('time') ?? '')
+    const kind = String(formData.get('kind') ?? '')
+    const ticketPrice = Number(formData.get('ticketPrice'))
+    const capacity = Number(formData.get('capacity'))
+    const agePolicy = String(formData.get('agePolicy') ?? '')
+    const attendeeRules = String(formData.get('attendeeRules') ?? '').trim()
+    const description = String(formData.get('description') ?? '').trim()
+    const safetyAgreed = formData.get('safetyAgreement') === 'on'
+
+    if (
+      !title || !venue || !area || !date || !time || !kind || !agePolicy || !attendeeRules || !description ||
+      !Number.isFinite(ticketPrice) || ticketPrice < 0 || ticketPrice > 100_000 ||
+      !Number.isInteger(capacity) || capacity < 1 || capacity > 10_000 ||
+      !safetyAgreed
+    ) {
+      showNotification('Check the event details, ticket price, capacity, and required safety agreement.')
+      return
+    }
+
+    const nextEvents = [{
+      id: crypto.randomUUID(),
+      title,
+      venue,
+      area,
+      date,
+      time,
+      kind,
+      ticketPrice,
+      capacity,
+      agePolicy,
+      attendeeRules,
+      description,
+    }, ...hostedEvents]
+    if (!persist(HOSTED_EVENTS_KEY, nextEvents)) {
+      showNotification('Event could not be saved on this device. Check browser storage and try again.')
+      return
+    }
+
+    setHostedEvents(nextEvents)
+    setIsHostEventOpen(false)
+    showNotification('Event saved on this device. Ticket payments and distribution are not connected.')
+  }
+
   function reportActivity(activity: Activity) {
     showNotification(`Reports for “${activity.title}” are not sent to moderators in this demo.`)
     setSelectedActivity(null)
@@ -549,7 +713,20 @@ function App() {
         </a>
         <nav className="primary-nav" aria-label="Main navigation">
           {navItems.map(({ label, icon: Icon }) => (
-            <button aria-label={label} className={`nav-item ${page === label ? 'is-active' : ''}`} key={label} onClick={() => setPage(label)} type="button">
+            <button
+              aria-label={label}
+              className={`nav-item ${page === label ? 'is-active' : ''}`}
+              key={label}
+              onClick={() => {
+                setPage(label)
+                if (label === 'Nightlife') {
+                  if (nightlifeBeatsRef.current) nightlifeBeatsRef.current.scrollTop = 0
+                  setNightlifeBeatIndex(0)
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }}
+              type="button"
+            >
               <Icon size={16} /><span>{label}</span>
             </button>
           ))}
@@ -657,18 +834,27 @@ function App() {
             <div className="coverflow-wrap">
               <button className="coverflow-arrow" type="button" aria-label="Previous event" onClick={() => setEventFocus((eventFocus + publicEvents.length - 1) % publicEvents.length)}><ChevronLeft size={21} /></button>
               <div className="coverflow" aria-label="Featured public events">
-                {publicEvents.map((event, index) => (
-                  <button
-                    className={`cover-event cover-event-${index} ${eventFocus === index ? 'is-focused' : ''}`}
-                    key={event.title}
-                    onClick={() => setEventFocus(index)}
-                    type="button"
-                    aria-pressed={eventFocus === index}
-                  >
-                    <span className="event-art"><span>{event.kind}</span><i>{event.title === 'Lentedag' ? 'L' : event.title === 'Indie Nights' ? 'N' : 'J'}</i></span>
-                    <span className="cover-event-info"><strong>{event.title}</strong><small>{formatActivityDate(event.date, event.time)} · {event.area}</small></span>
-                  </button>
-                ))}
+                {publicEvents.map((event, index) => {
+                  const position = (index - eventFocus + publicEvents.length + Math.floor(publicEvents.length / 2)) % publicEvents.length - Math.floor(publicEvents.length / 2)
+                  return (
+                    <button
+                      aria-label={`${event.kind}: ${event.title}, ${event.area}`}
+                      aria-pressed={eventFocus === index}
+                      className="cover-event"
+                      data-position={position}
+                      key={event.title}
+                      onClick={() => setEventFocus(index)}
+                      style={{ backgroundImage: `url("${event.image}")` }}
+                      type="button"
+                    >
+                      <span className="event-kind-tag">{event.kind}</span>
+                      <span className="cover-event-overlay">
+                        <strong>{event.title}</strong>
+                        <small>{event.area} · {formatActivityDate(event.date, event.time)}</small>
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
               <button className="coverflow-arrow" type="button" aria-label="Next event" onClick={() => setEventFocus((eventFocus + 1) % publicEvents.length)}><ChevronRight size={21} /></button>
             </div>
@@ -676,7 +862,42 @@ function App() {
               <div><p className="eyebrow">{selectedEvent.kind} <span>·</span> {selectedEvent.area.toUpperCase()}</p><h2>{selectedEvent.title}</h2><p>{selectedEvent.venue} · {formatActivityDate(selectedEvent.date, selectedEvent.time)}</p></div>
               <button className="primary-button" onClick={() => showNotification('Ticket checkout is not connected in this demo yet.')} type="button"><Ticket size={16} /> Get tickets <ArrowUpRight size={15} /></button>
             </article>
-            <p className="prototype-note">Event listings and ticket checkout are sample UI and are not connected to event organisers.</p>
+            <section aria-labelledby="host-event-heading" className="host-events-section">
+              <div className="host-events-heading">
+                <div><p className="eyebrow">YOUR EVENT, YOUR CROWD</p><h2 id="host-event-heading">Host an event</h2></div>
+                {!isHostEventOpen && <button className="primary-button" onClick={() => setIsHostEventOpen(true)} type="button"><Plus size={16} /> Create an event</button>}
+              </div>
+              {isHostEventOpen && (
+                <HostEventForm
+                  onCancel={() => setIsHostEventOpen(false)}
+                  onSubmit={createHostedEvent}
+                />
+              )}
+              {hostedEvents.length > 0 && (
+                <div className="hosted-event-list" aria-label="Events hosted on this device">
+                  {hostedEvents.map((hostedEvent) => {
+                    const fee = hostedEvent.ticketPrice * EVENT_FEE_RATE
+                    return (
+                      <article className="hosted-event-card" key={hostedEvent.id}>
+                        <div className="hosted-event-topline"><span>{hostedEvent.kind} · {hostedEvent.area}</span><span>{formatActivityDate(hostedEvent.date, hostedEvent.time)}</span></div>
+                        <h3>{hostedEvent.title}</h3>
+                        <p>{hostedEvent.venue} · Up to {hostedEvent.capacity} guests · {hostedEvent.agePolicy}</p>
+                        <p className="hosted-event-description">{hostedEvent.description}</p>
+                        <p className="hosted-event-rules"><strong>Attendee rules:</strong> {hostedEvent.attendeeRules}</p>
+                        <div className="hosted-event-price">
+                          <strong>{hostedEvent.ticketPrice === 0 ? 'Free entry' : `${formatRand(hostedEvent.ticketPrice)} per ticket`}</strong>
+                          {hostedEvent.ticketPrice > 0 && <span>10% fee {formatRand(fee)} · you receive {formatRand(hostedEvent.ticketPrice - fee)} per ticket</span>}
+                        </div>
+                      </article>
+                    )
+                  })}
+                </div>
+              )}
+              {hostedEvents.length === 0 && !isHostEventOpen && (
+                <p className="host-events-empty">Set your ticket price and event safety rules. Your event and fee breakdown will be saved here on this device.</p>
+              )}
+            </section>
+            <p className="prototype-note">Public listings are sample content. Hosted events are device-local prototypes: the 10% service fee is an estimate, and payments, ticket delivery, and event verification are not connected.</p>
           </section>
         )}
 
@@ -684,9 +905,9 @@ function App() {
           <section className="nightlife-page">
             <div className="page-intro nightlife-intro">
               <div>
-                <p className="eyebrow">COLLEGE NIGHTS, SIDE QUEST STYLE</p>
-                <h1>Follow the <em>night.</em></h1>
-                <p className="welcome-subtitle">Watch one place shift from first meet-up to late-night energy, chapter by chapter.</p>
+                <p className="eyebrow">THE CITY AFTER DARK</p>
+                <h1>Follow the <em>crowd.</em></h1>
+                <p className="welcome-subtitle">Scroll through how the city’s busiest spots fill up and wind down through the night.</p>
               </div>
               <span className="nightlife-icon"><MoonStar size={25} /></span>
             </div>
@@ -697,8 +918,10 @@ function App() {
                 <select
                   aria-label="Choose a nightlife place"
                   onChange={(event) => {
+                    if (nightlifeBeatsRef.current) nightlifeBeatsRef.current.scrollTop = 0
                     setNightlifeStoryId(event.target.value)
                     setNightlifeBeatIndex(0)
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
                   }}
                   value={nightlifeStoryId}
                 >
@@ -713,26 +936,38 @@ function App() {
             <div className="nightlife-story-grid">
               <article className="nightlife-scene">
                 <div className="nightlife-scene-heading">
-                  <span>{selectedNightlifeStory.area} · {selectedNightlifeBeat.time}</span>
+                  <span>{selectedNightlifeStory.area} · STORY MAP</span>
                   <strong>{selectedNightlifeBeat.activity}% activity</strong>
                 </div>
                 <div
-                  aria-label={`Sample crowd activity at ${selectedNightlifeStory.place}: ${selectedNightlifeBeat.activity} percent`}
+                  aria-label={`Illustrative sample map at ${selectedNightlifeStory.place}, moving to ${selectedNightlifeBeat.spot}: ${selectedNightlifeBeat.activity} percent activity`}
                   className="nightlife-visual"
-                  role="img"
+                  role="region"
                 >
-                  <span className="nightlife-road nightlife-road-main" />
-                  <span className="nightlife-road nightlife-road-cross" />
-                  <span className="nightlife-venue-label">{selectedNightlifeStory.place}</span>
-                  <div className="nightlife-crowd">
-                    {Array.from({ length: 24 }, (_, index) => (
-                      <span
-                        className={index < activeCrowdDots ? 'is-active' : ''}
-                        key={index}
-                      />
-                    ))}
-                  </div>
-                  <span className="nightlife-map-caption">STORY MAP · SAMPLE CROWD</span>
+                  <MapContainer
+                    key={selectedNightlifeStory.id}
+                    center={selectedNightlifeBeat.location}
+                    doubleClickZoom={false}
+                    dragging={false}
+                    keyboard={false}
+                    scrollWheelZoom={false}
+                    touchZoom={false}
+                    zoom={16}
+                    zoomControl={false}
+                  >
+                    <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                    <NightlifeMapFocus center={selectedNightlifeBeat.location} />
+                    <Circle center={selectedNightlifeBeat.location} radius={60 + selectedNightlifeBeat.activity * 1.1} pathOptions={{ color: '#d7ed65', fillColor: '#d7ed65', fillOpacity: 0.3, opacity: 0.8, weight: 2 }} />
+                    <Marker
+                      icon={L.divIcon({ className: 'nightlife-map-marker', html: '<span></span>', iconSize: [32, 32], iconAnchor: [16, 16] })}
+                      key={selectedNightlifeBeat.spot}
+                      position={selectedNightlifeBeat.location}
+                      title={selectedNightlifeBeat.spot}
+                    >
+                      <Popup><strong>{selectedNightlifeBeat.spot}</strong><br />{selectedNightlifeBeat.activity}% illustrative activity</Popup>
+                    </Marker>
+                  </MapContainer>
+                  <span className="nightlife-map-caption">ILLUSTRATIVE HOTSPOTS · NOT LIVE</span>
                 </div>
                 <div className="nightlife-progress" aria-label={`${selectedNightlifeBeat.activity}% sample activity`}>
                   <span style={{ width: `${selectedNightlifeBeat.activity}%` }} />
@@ -747,22 +982,22 @@ function App() {
               <aside className="nightlife-timeline">
                 <p className="eyebrow">THE NIGHT, IN CHAPTERS</p>
                 <h2>{selectedNightlifeStory.place}</h2>
-                <p className="nightlife-timeline-intro">Select a moment to see how this sample night builds and winds down.</p>
-                <div aria-label={`${selectedNightlifeStory.place} sample timeline`} className="nightlife-beats" role="group">
+                <p className="nightlife-timeline-intro">Scroll through the night to watch this sample place fill and wind down.</p>
+                <div aria-label={`${selectedNightlifeStory.place} sample timeline`} className="nightlife-beats" ref={nightlifeBeatsRef}>
                   {selectedNightlifeStory.beats.map((beat, index) => (
-                    <button
-                      aria-pressed={nightlifeBeatIndex === index}
+                    <article
+                      aria-current={nightlifeBeatIndex === index ? 'step' : undefined}
                       className={`nightlife-beat ${nightlifeBeatIndex === index ? 'is-active' : ''}`}
+                      data-beat-index={index}
                       key={beat.time}
-                      onClick={() => setNightlifeBeatIndex(index)}
-                      type="button"
                     >
                       <span className="nightlife-beat-index">{String(index + 1).padStart(2, '0')}</span>
                       <span className="nightlife-beat-copy">
                         <small>{beat.time} · {beat.activity}% activity</small>
                         <strong>{beat.title}</strong>
+                        <span>{beat.story}</span>
                       </span>
-                    </button>
+                    </article>
                   ))}
                 </div>
                 <div className="nightlife-safety-note">
@@ -889,6 +1124,16 @@ function MapControls({ center }: { center: [number, number] }) {
   )
 }
 
+function NightlifeMapFocus({ center }: { center: [number, number] }) {
+  const map = useMap()
+
+  useEffect(() => {
+    map.flyTo(center, 16, { duration: 1.1 })
+  }, [center, map])
+
+  return null
+}
+
 function ActivityCard({
   activity,
   isRequested,
@@ -997,6 +1242,57 @@ function ActivityDetail({
         </div>
       </section>
     </div>
+  )
+}
+
+function HostEventForm({ onCancel, onSubmit }: {
+  onCancel: () => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+}) {
+  const [ticketPrice, setTicketPrice] = useState(0)
+  const fee = ticketPrice * EVENT_FEE_RATE
+  const hostAmount = ticketPrice - fee
+
+  return (
+    <form className="host-event-form" onSubmit={onSubmit}>
+      <div className="host-event-form-heading">
+        <p className="eyebrow">EVENT DETAILS</p>
+        <p>Set a ticket price, publish attendee expectations, and plan for a safer event.</p>
+      </div>
+      <div className="create-form">
+        <label className="form-field form-full"><span>Event name</span><input autoFocus maxLength={70} name="title" placeholder="e.g. Rooftop jazz night" required /></label>
+        <label className="form-field"><span>Venue name (no private addresses)</span><input maxLength={80} name="venue" placeholder="e.g. The Old Biscuit Mill" required /></label>
+        <label className="form-field"><span>Area</span><select defaultValue="Observatory" name="area"><option>Observatory</option><option>Rondebosch</option><option>Woodstock</option><option>Gardens</option><option>Mowbray</option><option>Green Point</option><option>City Centre</option><option>Waterfront</option></select></label>
+        <label className="form-field"><span>Event type</span><select name="kind"><option>Concert</option><option>Festival</option><option>Market</option><option>Sports</option><option>Live music</option><option>Community</option></select></label>
+        <label className="form-field"><span>Age policy</span><select name="agePolicy"><option>All ages</option><option>18+</option><option>21+</option></select></label>
+        <label className="form-field"><span>Date</span><input min={dateOffset(0)} name="date" type="date" defaultValue={dateOffset(0)} required /></label>
+        <label className="form-field"><span>Start time</span><input name="time" type="time" defaultValue="18:00" required /></label>
+        <label className="form-field"><span>Ticket price (ZAR)</span><input max="100000" min="0" name="ticketPrice" onChange={(event) => setTicketPrice(Number(event.target.value))} required step="0.01" type="number" value={ticketPrice} /></label>
+        <label className="form-field"><span>Guest capacity</span><input max="10000" min="1" name="capacity" required type="number" defaultValue="50" /></label>
+        <div className="host-event-fee form-full" aria-live="polite">
+          <strong>{ticketPrice === 0 ? 'Free entry' : `${formatRand(ticketPrice)} ticket`}</strong>
+          <span>Platform fee (10%): {formatRand(fee)}</span>
+          <span>Estimated host amount per ticket: {formatRand(hostAmount)}</span>
+          <small>Estimate only. No payments or payouts are processed in this prototype.</small>
+        </div>
+        <label className="form-field form-full"><span>Event description</span><textarea maxLength={400} name="description" placeholder="What should guests expect?" required rows={3} /></label>
+        <label className="form-field form-full"><span>Attendee rules</span><textarea maxLength={400} name="attendeeRules" placeholder="Set clear conduct, entry, and venue-specific expectations." required rows={3} /></label>
+        <fieldset className="host-event-safety form-full">
+          <legend><ShieldCheck size={15} /> Safety checklist</legend>
+          <ul>
+            <li>Use a public or venue-approved space; never post a private home address.</li>
+            <li>Keep attendance within venue capacity and share entry and exit guidance.</li>
+            <li>Set clear respectful-conduct rules and a plan for getting help if someone feels unsafe.</li>
+            <li>Encourage guests to arrange trusted transport and look out for one another.</li>
+          </ul>
+          <label className="host-event-agreement"><input name="safetyAgreement" required type="checkbox" /> I have reviewed these precautions and will communicate event-specific safety rules to guests.</label>
+        </fieldset>
+      </div>
+      <div className="host-event-actions">
+        <button className="cancel-button" onClick={onCancel} type="button">Cancel</button>
+        <button className="primary-button" type="submit"><Ticket size={16} /> Save event</button>
+      </div>
+    </form>
   )
 }
 

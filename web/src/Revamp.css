@@ -799,10 +799,12 @@ p {
 }
 
 .coverflow-wrap {
+  min-width: 0;
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 15px;
-  margin: 0 -12px;
+  gap: 12px;
+  margin: 0 -20px;
 }
 
 .coverflow-arrow {
@@ -824,114 +826,117 @@ p {
 }
 
 .coverflow {
+  height: clamp(370px, 42vw, 500px);
   min-width: 0;
+  position: relative;
   flex: 1;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: center;
-  gap: 14px;
-  padding: 25px 0;
-  perspective: 1000px;
+  overflow: hidden;
+  perspective: 1200px;
 }
 
 .cover-event {
-  min-width: 0;
+  width: clamp(250px, 34vw, 410px);
+  height: calc(100% - 24px);
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  display: block;
   overflow: hidden;
   padding: 0;
   text-align: left;
-  background: var(--surface);
-  border: 1px solid #e6e7dc;
-  border-radius: 18px;
-  box-shadow: 0 8px 20px rgba(33, 48, 37, .08);
-  transform: scale(.91);
-  transition: transform .28s ease, box-shadow .28s ease, opacity .28s ease;
-  opacity: .8;
+  background-color: #29352e;
+  background-position: center;
+  background-size: cover;
+  border: 1px solid rgba(255, 255, 255, .36);
+  border-radius: 22px;
+  box-shadow: 0 16px 30px rgba(24, 31, 26, .22);
+  transform-origin: center center;
+  transition: transform .48s cubic-bezier(.2, .75, .2, 1), filter .48s, box-shadow .48s;
+  filter: brightness(.68) saturate(.8);
+  will-change: transform;
 }
 
-.cover-event.is-focused {
-  z-index: 1;
-  box-shadow: 0 18px 34px rgba(33, 48, 37, .16);
-  transform: scale(1.04);
-  opacity: 1;
-}
-
-.event-art {
-  height: 270px;
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  overflow: hidden;
-  padding: 18px;
-  color: white;
-  background: linear-gradient(145deg, #849452, #2d5542);
-  isolation: isolate;
-}
-
-.event-art::before,
-.event-art::after {
+.cover-event::after {
   position: absolute;
-  z-index: -1;
+  inset: 0;
   content: '';
-  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(17, 24, 20, .04) 38%, rgba(12, 19, 16, .78) 100%);
 }
 
-.event-art::before {
-  width: 270px;
-  height: 270px;
-  top: -100px;
-  right: -48px;
-  background: rgba(225, 237, 129, .35);
+.cover-event[data-position='-2'] {
+  z-index: 1;
+  transform: translateX(calc(-50% - 350px)) rotateY(17deg) scale(.9);
 }
 
-.event-art::after {
-  width: 330px;
-  height: 180px;
-  right: -80px;
-  bottom: -120px;
-  background: rgba(20, 42, 34, .48);
-  transform: rotate(-18deg);
+.cover-event[data-position='-1'] {
+  z-index: 2;
+  transform: translateX(calc(-50% - 184px)) rotateY(11deg) scale(.95);
 }
 
-.cover-event-1 .event-art {
-  background: linear-gradient(145deg, #c2845f, #714455);
+.cover-event[data-position='0'] {
+  z-index: 5;
+  box-shadow: 0 24px 44px rgba(24, 31, 26, .3);
+  transform: translateX(-50%) scale(1);
+  filter: brightness(1) saturate(1);
 }
 
-.cover-event-2 .event-art {
-  background: linear-gradient(145deg, #788bab, #43445f);
+.cover-event[data-position='1'] {
+  z-index: 2;
+  transform: translateX(calc(-50% + 184px)) rotateY(-11deg) scale(.95);
 }
 
-.event-art > span {
-  padding: 7px 10px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: .5px;
-  background: rgba(23, 40, 31, .46);
-  border-radius: 16px;
+.cover-event[data-position='2'] {
+  z-index: 1;
+  transform: translateX(calc(-50% + 350px)) rotateY(-17deg) scale(.9);
 }
 
-.event-art i {
+.cover-event[data-position='-1'],
+.cover-event[data-position='1'] {
+  filter: brightness(.78) saturate(.85);
+}
+
+.cover-event[data-position='-2'],
+.cover-event[data-position='2'] {
+  filter: brightness(.58) saturate(.72);
+}
+
+.cover-event:hover {
+  filter: brightness(.95) saturate(1);
+}
+
+.event-kind-tag {
   position: absolute;
-  right: 23px;
-  bottom: -14px;
-  color: rgba(255, 255, 255, .22);
-  font: italic 200px/.9 Georgia, 'Times New Roman', serif;
+  z-index: 1;
+  top: 16px;
+  left: 16px;
+  padding: 8px 13px;
+  color: #24231b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+  background: #ffda3e;
+  border-radius: 20px;
 }
 
-.cover-event-info {
+.cover-event-overlay {
+  position: absolute;
+  z-index: 1;
+  right: 20px;
+  bottom: 23px;
+  left: 20px;
   display: grid;
   gap: 7px;
-  padding: 17px;
+  color: #fff;
 }
 
-.cover-event-info strong {
-  color: var(--ink);
-  font-size: 16px;
+.cover-event-overlay strong {
+  font: 400 24px/1.1 Georgia, 'Times New Roman', serif;
 }
 
-.cover-event-info small {
-  color: var(--muted);
-  font-size: 11px;
+.cover-event-overlay small {
+  color: rgba(255, 255, 255, .8);
+  font-size: 10px;
 }
 
 .event-detail {
@@ -958,6 +963,172 @@ p {
 .event-detail p:last-child {
   margin: 0;
   color: var(--muted);
+  font-size: 12px;
+}
+
+.host-events-section {
+  display: grid;
+  gap: 16px;
+  margin-top: 30px;
+}
+
+.host-events-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.host-events-heading .eyebrow {
+  margin-bottom: 7px;
+}
+
+.host-events-heading h2 {
+  margin: 0;
+  font: 400 28px Georgia, 'Times New Roman', serif;
+}
+
+.host-event-form {
+  display: grid;
+  gap: 18px;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+}
+
+.host-event-form-heading .eyebrow {
+  margin-bottom: 6px;
+}
+
+.host-event-form-heading p:last-child,
+.host-events-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.host-event-fee {
+  display: grid;
+  gap: 7px;
+  padding: 14px 16px;
+  color: #435c45;
+  font-size: 11px;
+  background: #edf2e8;
+  border: 1px solid #dfe8d7;
+  border-radius: 12px;
+}
+
+.host-event-fee strong {
+  color: var(--green-dark);
+  font-size: 14px;
+}
+
+.host-event-fee small {
+  color: #758272;
+  font-size: 9px;
+}
+
+.host-event-safety {
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px;
+  color: #5f6657;
+  background: #f7f5eb;
+  border: 1px solid #e8e2cf;
+  border-radius: 12px;
+}
+
+.host-event-safety legend {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 5px;
+  color: var(--green-dark);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.host-event-safety ul {
+  display: grid;
+  gap: 7px;
+  margin: 4px 0 12px;
+  padding-left: 18px;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.host-event-agreement {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.host-event-agreement input {
+  flex: none;
+  margin: 1px 0 0;
+  accent-color: var(--green);
+}
+
+.host-event-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.hosted-event-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hosted-event-card {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+
+.hosted-event-topline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 7px;
+  color: #778273;
+  font-size: 9px;
+}
+
+.hosted-event-card h3 {
+  margin: 0;
+  font: 400 21px/1.2 Georgia, 'Times New Roman', serif;
+}
+
+.hosted-event-card > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.hosted-event-price {
+  display: grid;
+  gap: 5px;
+  margin-top: 3px;
+  padding-top: 10px;
+  color: #63715c;
+  font-size: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.hosted-event-price strong {
+  color: var(--green-dark);
   font-size: 12px;
 }
 
@@ -1033,6 +1204,9 @@ p {
 
 .nightlife-scene {
   min-width: 0;
+  position: sticky;
+  z-index: 2;
+  top: 96px;
   padding: 21px;
   color: #f4f3e8;
   background: #1d2c2a;
@@ -1060,99 +1234,46 @@ p {
   position: relative;
   overflow: hidden;
   margin: 18px 0 13px;
-  background:
-    radial-gradient(ellipse at 74% 66%, rgba(198, 112, 77, .35), transparent 35%),
-    radial-gradient(ellipse at 30% 25%, rgba(98, 134, 101, .5), transparent 45%),
-    linear-gradient(145deg, #314942, #263535 70%);
+  background: #dce5d2;
   border: 1px solid rgba(255, 255, 255, .1);
   border-radius: 14px;
   isolation: isolate;
 }
 
-.nightlife-visual::before {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  content: '';
-  opacity: .18;
-  background-image:
-    linear-gradient(rgba(225, 233, 202, .3) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(225, 233, 202, .3) 1px, transparent 1px);
-  background-size: 38px 38px;
+.nightlife-visual .leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: #dce5d2;
+  border-radius: inherit;
 }
 
-.nightlife-road {
-  position: absolute;
-  z-index: -1;
+.nightlife-map-marker {
+  background: transparent;
+  border: 0;
+}
+
+.nightlife-map-marker span {
+  width: 20px;
+  height: 20px;
   display: block;
-  background: rgba(191, 204, 179, .16);
-  border: 1px solid rgba(226, 231, 211, .08);
-}
-
-.nightlife-road-main {
-  width: 130%;
-  height: 26px;
-  top: 54%;
-  left: -13%;
-  transform: rotate(-15deg);
-}
-
-.nightlife-road-cross {
-  width: 23px;
-  height: 125%;
-  top: -12%;
-  left: 61%;
-  transform: rotate(20deg);
-}
-
-.nightlife-venue-label {
-  position: absolute;
-  top: 24%;
-  left: 9%;
-  max-width: 60%;
-  padding: 8px 11px;
-  color: #f0eddd;
-  font-size: 10px;
-  font-weight: 700;
-  background: rgba(20, 34, 31, .75);
-  border: 1px solid rgba(232, 241, 209, .2);
-  border-radius: 18px;
-}
-
-.nightlife-crowd {
-  position: absolute;
-  right: 11%;
-  bottom: 20%;
-  display: grid;
-  grid-template-columns: repeat(6, 11px);
-  gap: 8px;
-  transform: rotate(-12deg);
-}
-
-.nightlife-crowd span {
-  width: 11px;
-  height: 11px;
-  background: rgba(222, 230, 198, .13);
-  border: 1px solid rgba(222, 230, 198, .18);
-  border-radius: 50%;
-  transition: background .45s, box-shadow .45s, transform .45s;
-}
-
-.nightlife-crowd span.is-active {
   background: #d7ed65;
-  border-color: #e8f69e;
-  box-shadow: 0 0 11px rgba(215, 237, 101, .58);
-  transform: scale(1.12);
+  border: 4px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 8px rgba(215, 237, 101, .34), 0 2px 9px rgba(29, 43, 36, .34);
 }
 
 .nightlife-map-caption {
   position: absolute;
-  right: 12px;
-  bottom: 11px;
-  color: rgba(234, 239, 218, .68);
+  z-index: 1000;
+  top: 11px;
+  left: 12px;
+  padding: 5px 7px;
+  color: rgba(234, 239, 218, .8);
   font-size: 8px;
   font-weight: 700;
   letter-spacing: .9px;
+  background: rgba(20, 34, 31, .58);
+  border-radius: 10px;
 }
 
 .nightlife-progress {
@@ -1218,35 +1339,33 @@ p {
 
 .nightlife-beats {
   display: grid;
-  gap: 8px;
+  position: relative;
+  gap: 0;
 }
 
 .nightlife-beat {
   width: 100%;
-  min-height: 62px;
+  min-height: 28vh;
   display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 9px 10px;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 12px;
   text-align: left;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  transition: background .2s, border-color .2s, transform .2s;
-}
-
-.nightlife-beat:hover {
-  transform: translateX(2px);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  opacity: .58;
+  transition: opacity .25s, background .25s;
 }
 
 .nightlife-beat.is-active {
-  background: #f0f3e7;
-  border-color: #e4e9d8;
+  opacity: 1;
 }
 
 .nightlife-beat-index {
-  width: 31px;
-  height: 31px;
+  width: 36px;
+  height: 36px;
   display: grid;
   flex: none;
   place-items: center;
@@ -1265,7 +1384,7 @@ p {
 .nightlife-beat-copy {
   min-width: 0;
   display: grid;
-  gap: 4px;
+  gap: 7px;
 }
 
 .nightlife-beat-copy small {
@@ -1276,8 +1395,15 @@ p {
 .nightlife-beat-copy strong {
   overflow: hidden;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 14px;
   text-overflow: ellipsis;
+}
+
+.nightlife-beat-copy > span {
+  max-width: 360px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
 }
 
 .nightlife-safety-note {
@@ -1987,7 +2113,59 @@ p {
   }
 
   .nightlife-story-grid {
+    height: calc(100vh - 140px);
+    height: calc(100dvh - 140px);
+    position: sticky;
+    z-index: 10;
+    top: 78px;
     grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+    overflow: hidden;
+    background: var(--paper);
+  }
+
+  .nightlife-scene {
+    position: static;
+    top: auto;
+    min-height: 0;
+    padding: 12px 16px;
+  }
+
+  .nightlife-visual {
+    height: clamp(125px, 18vh, 185px);
+    margin: 9px 0 0;
+  }
+
+  .nightlife-progress,
+  .nightlife-scene-copy {
+    display: none;
+  }
+
+  .nightlife-timeline {
+    height: 100%;
+    min-height: 0;
+    align-self: stretch;
+    display: grid;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    overflow: hidden;
+    padding: 14px 17px;
+  }
+
+  .nightlife-timeline-intro {
+    margin-bottom: 8px;
+  }
+
+  .nightlife-beats {
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .nightlife-beat {
+    min-height: 20vh;
+    padding: 14px 9px;
   }
 }
 
@@ -2145,14 +2323,31 @@ p {
   }
 
   .nightlife-place-picker,
-  .nightlife-cta {
+  .nightlife-cta,
+  .host-events-heading {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .hosted-event-list {
+    grid-template-columns: 1fr;
+  }
+
+  .host-event-form {
+    padding: 17px;
+  }
+
+  .host-event-actions {
+    flex-direction: column-reverse;
   }
 
   .nightlife-place-picker label {
     min-width: 0;
     width: 100%;
+  }
+
+  .nightlife-story-grid {
+    top: 65px;
   }
 
   .nightlife-place-type {
@@ -2166,7 +2361,7 @@ p {
   }
 
   .nightlife-visual {
-    height: 220px;
+    height: clamp(125px, 18vh, 185px);
   }
 
   .nightlife-scene-copy h2 {
@@ -2257,21 +2452,39 @@ p {
   }
 
   .coverflow {
-    grid-template-columns: 1fr;
-    padding: 10px 0;
+    height: clamp(330px, 94vw, 390px);
+    display: block;
+    padding: 0;
   }
 
   .cover-event {
-    display: none;
+    width: min(74vw, 310px);
+    height: calc(100% - 20px);
+    top: 10px;
   }
 
-  .cover-event.is-focused {
-    display: block;
-    transform: none;
+  .cover-event[data-position='-2'] {
+    transform: translateX(calc(-50% - 225px)) rotateY(12deg) scale(.9);
   }
 
-  .event-art {
-    height: clamp(220px, 66vw, 300px);
+  .cover-event[data-position='-1'] {
+    transform: translateX(calc(-50% - 122px)) rotateY(8deg) scale(.95);
+  }
+
+  .cover-event[data-position='1'] {
+    transform: translateX(calc(-50% + 122px)) rotateY(-8deg) scale(.95);
+  }
+
+  .cover-event[data-position='2'] {
+    transform: translateX(calc(-50% + 225px)) rotateY(-12deg) scale(.9);
+  }
+
+  .cover-event-overlay strong {
+    font-size: 19px;
+  }
+
+  .nightlife-beat {
+    min-height: 24vh;
   }
 
   .event-detail {
@@ -2385,6 +2598,44 @@ p {
 
   .join-button {
     width: 100%;
+  }
+}
+
+@media (max-width: 980px) and (max-height: 600px) and (orientation: landscape) {
+  .nightlife-story-grid {
+    grid-template-rows: auto minmax(100px, 1fr);
+  }
+
+  .nightlife-scene {
+    padding: 8px 12px;
+  }
+
+  .nightlife-visual {
+    height: clamp(90px, 22vh, 110px);
+    margin-top: 6px;
+  }
+
+  .nightlife-timeline {
+    grid-template-rows: minmax(100px, 1fr);
+    overflow: visible;
+    padding: 8px 12px;
+  }
+
+  .nightlife-timeline > .eyebrow,
+  .nightlife-timeline h2,
+  .nightlife-timeline-intro,
+  .nightlife-safety-note {
+    display: none;
+  }
+
+  .nightlife-beats {
+    height: 100%;
+    min-height: 100px;
+  }
+
+  .nightlife-beat {
+    min-height: 80px;
+    padding: 8px;
   }
 }
 
