@@ -1089,7 +1089,12 @@ function App() {
         )}
       </main>
 
-      {notification && <div className="toast" role="status"><Check size={17} />{notification}</div>}
+      {notification && (
+        <div className="toast" role="status">
+          <div className="toast-content"><Check size={17} />{notification}</div>
+          <div className="toast-progress"><div className="toast-progress-bar" /></div>
+        </div>
+      )}
 
       {selectedActivity && (
         <ActivityDetail
