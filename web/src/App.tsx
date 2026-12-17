@@ -96,6 +96,8 @@ const dateOffset = (days: number) => {
   date.setDate(date.getDate() + days)
   return localDateValue(date)
 }
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const scrollToPageTop = () => window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 
 const areas = [
   { name: 'Observatory', lat: -33.9378, lng: 18.4678 },
@@ -706,6 +708,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <header className="site-header">
         <a className="brand" href="#" aria-label="SIDE QUESTS home" onClick={(event) => { event.preventDefault(); setPage('Live') }}>
           <span className="brand-mark"><ActivityIcon size={20} strokeWidth={2.7} /></span>
@@ -714,6 +717,7 @@ function App() {
         <nav className="primary-nav" aria-label="Main navigation">
           {navItems.map(({ label, icon: Icon }) => (
             <button
+              aria-current={page === label ? 'page' : undefined}
               aria-label={label}
               className={`nav-item ${page === label ? 'is-active' : ''}`}
               key={label}
@@ -723,7 +727,7 @@ function App() {
                   if (nightlifeBeatsRef.current) nightlifeBeatsRef.current.scrollTop = 0
                   setNightlifeBeatIndex(0)
                 }
-                window.scrollTo({ top: 0, behavior: 'smooth' })
+                scrollToPageTop()
               }}
               type="button"
             >
@@ -748,7 +752,7 @@ function App() {
         <strong>Prototype only:</strong> quests, hosts, events, crowd estimates, tickets, join requests, and reports are sample or device-local data—not live, verified, or monitored. Age and gender preferences are host-provided and aren’t checked. Precise location is requested only when you choose it; OpenStreetMap may receive the map area you view. Don’t share private addresses or rely on this demo to arrange meetups.
       </aside>
 
-      <main className="page-content">
+      <main className="page-content" id="main-content" tabIndex={-1}>
         {page === 'Live' && (
           <section className="live-page">
             <div className="page-intro live-intro">
@@ -921,7 +925,7 @@ function App() {
                     if (nightlifeBeatsRef.current) nightlifeBeatsRef.current.scrollTop = 0
                     setNightlifeStoryId(event.target.value)
                     setNightlifeBeatIndex(0)
-                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                    scrollToPageTop()
                   }}
                   value={nightlifeStoryId}
                 >
@@ -1128,6 +1132,10 @@ function NightlifeMapFocus({ center }: { center: [number, number] }) {
   const map = useMap()
 
   useEffect(() => {
+    if (prefersReducedMotion()) {
+      map.setView(center, 16, { animate: false })
+      return
+    }
     map.flyTo(center, 16, { duration: 1.1 })
   }, [center, map])
 

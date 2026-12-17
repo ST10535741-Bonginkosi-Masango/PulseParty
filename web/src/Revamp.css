@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --ink: #1d2b24;
   --muted: #737d74;
   --line: #e4e6dc;
@@ -8,12 +9,20 @@
   --surface: #fffefa;
   --paper: #f7f6f0;
   --lime: #d7ed65;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --shadow-card: 0 11px 26px rgba(33, 48, 37, .08), 0 2px 4px rgba(33, 48, 37, .04);
+  --shadow-card-hover: 0 22px 44px rgba(33, 48, 37, .14), 0 4px 10px rgba(33, 48, 37, .06);
 }
 
 body {
   min-width: 320px;
   color: var(--ink);
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(1100px 620px at 88% -12%, rgba(215, 237, 101, .18), transparent 62%),
+    radial-gradient(900px 540px at -12% 18%, rgba(47, 92, 70, .07), transparent 66%);
+  background-repeat: no-repeat;
   font-family: 'Segoe UI', Arial, sans-serif;
 }
 
@@ -38,8 +47,9 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid rgba(47, 92, 70, .4);
+  outline: 2px solid var(--green-dark);
   outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(215, 237, 101, .55);
 }
 
 .app-shell {
@@ -56,9 +66,16 @@ textarea:focus-visible {
   justify-content: space-between;
   gap: 28px;
   padding: 0 clamp(22px, 5vw, 78px);
-  background: rgba(247, 246, 240, .94);
+  background: rgba(247, 246, 240, .86);
   border-bottom: 1px solid rgba(29, 43, 36, .09);
-  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header {
+    background: rgba(247, 246, 240, .98);
+  }
 }
 
 .prototype-banner {
@@ -145,6 +162,20 @@ textarea:focus-visible {
   background: rgba(255, 254, 250, .85);
   border: 1px solid var(--line);
   border-radius: 22px;
+}
+
+.search-field {
+  transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.search-field:focus-within {
+  background: rgba(255, 254, 250, .96);
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(47, 92, 70, .28);
+}
+
+.search-field:focus-within > svg {
+  color: var(--green-dark);
 }
 
 .search-field input {
@@ -322,7 +353,7 @@ p {
 
 .stacked-card {
   min-width: 0;
-  transition: transform .24s ease, box-shadow .24s ease;
+  transition: transform .32s var(--ease-out);
 }
 
 .stacked-card-0 {
@@ -339,7 +370,7 @@ p {
 
 .stacked-card:hover {
   z-index: 2;
-  transform: translateY(-7px) rotate(0);
+  transform: translateY(-8px) rotate(0);
 }
 
 .activity-card {
@@ -347,7 +378,13 @@ p {
   background: var(--surface);
   border: 1px solid #e8e8dd;
   border-radius: 18px;
-  box-shadow: 0 11px 26px rgba(33, 48, 37, .08), 0 2px 4px rgba(33, 48, 37, .04);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow .32s var(--ease-out);
+}
+
+.stacked-card:hover .activity-card,
+.stacked-card:focus-within .activity-card {
+  box-shadow: var(--shadow-card-hover);
 }
 
 .card-image-button {
@@ -1209,10 +1246,12 @@ p {
   top: 96px;
   padding: 21px;
   color: #f4f3e8;
-  background: #1d2c2a;
-  border: 1px solid rgba(255, 255, 255, .08);
+  background:
+    radial-gradient(120% 90% at 88% 0%, rgba(215, 237, 101, .16), transparent 56%),
+    linear-gradient(165deg, #233a34 0%, #192a26 58%, #14211e 100%);
+  border: 1px solid rgba(255, 255, 255, .1);
   border-radius: 20px;
-  box-shadow: 0 18px 40px rgba(22, 38, 27, .13);
+  box-shadow: 0 24px 52px rgba(16, 32, 24, .22), inset 0 1px 0 rgba(255, 255, 255, .09);
 }
 
 .nightlife-scene-heading {
@@ -1272,8 +1311,11 @@ p {
   font-size: 8px;
   font-weight: 700;
   letter-spacing: .9px;
-  background: rgba(20, 34, 31, .58);
+  background: rgba(16, 29, 25, .55);
+  border: 1px solid rgba(255, 255, 255, .14);
   border-radius: 10px;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .nightlife-progress {
@@ -1628,8 +1670,11 @@ p {
   margin-bottom: 22px;
   padding: 27px 30px;
   color: #fff;
-  background: var(--green-dark);
+  background:
+    radial-gradient(110% 150% at 100% 0%, rgba(215, 237, 101, .2), transparent 55%),
+    var(--green-dark);
   border-radius: 19px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 14px 30px rgba(20, 44, 32, .14);
 }
 
 .forecast-sun {
@@ -1661,16 +1706,28 @@ p {
 
 .forecast-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 16px;
 }
 
 .forecast-card {
   min-width: 0;
+  grid-column: span 2;
   padding: 19px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
+  transition: transform .28s var(--ease-out), box-shadow .28s var(--ease-out), border-color .28s ease;
+}
+
+.forecast-card:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+
+.forecast-card:hover {
+  border-color: #d6ddcc;
+  box-shadow: 0 14px 30px rgba(33, 48, 37, .08);
+  transform: translateY(-3px);
 }
 
 .forecast-card-top {
@@ -2079,6 +2136,170 @@ p {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Refinement layer: typography, motion, depth and focus polish */
+
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 12px;
+  left: 12px;
+  padding: 12px 18px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  background: var(--green-dark);
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(16, 32, 24, .24);
+  transform: translateY(-180%);
+  transition: transform .2s var(--ease-out);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.page-intro h1,
+.section-heading h2,
+.host-events-heading h2,
+.empty-state h3,
+.event-detail h2,
+.hosted-event-card h3,
+.nightlife-scene-copy h2,
+.nightlife-timeline h2,
+.nightlife-cta h2,
+.story-panel h2,
+.forecast-banner h2,
+.forecast-card h3,
+.detail-content h2,
+.modal-header h2,
+.cover-event-overlay strong {
+  text-wrap: balance;
+}
+
+.welcome-subtitle,
+.prototype-banner,
+.prototype-note,
+.empty-state p,
+.detail-description,
+.nightlife-timeline-intro,
+.nightlife-scene-copy > p:last-child,
+.nightlife-beat-copy > span,
+.story-panel > p:not(.eyebrow),
+.live-footer,
+.forecast-footnote,
+.modal-header p,
+.hosted-event-card > p,
+.host-event-form-heading p:last-child,
+.host-events-empty {
+  text-wrap: pretty;
+}
+
+.live-count,
+.story-stat strong,
+.nightlife-scene-heading strong,
+.forecast-reading strong,
+.forecast-time,
+.area-row b,
+.hosted-event-price strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.section-heading h2 {
+  font-size: clamp(26px, 3.2vw, 32px);
+}
+
+.host-events-heading h2 {
+  font-size: clamp(25px, 3vw, 30px);
+}
+
+.live-page,
+.create-page,
+.events-page,
+.nightlife-page,
+.heatmap-page,
+.forecast-page {
+  animation: page-enter .42s var(--ease-out);
+}
+
+@keyframes page-enter {
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.primary-button,
+.join-detail,
+.coverflow-arrow,
+.nav-item,
+.location-button,
+.join-button,
+.save-button,
+.save-detail,
+.cancel-button,
+.text-button {
+  transition:
+    background .18s ease,
+    color .18s ease,
+    border-color .18s ease,
+    box-shadow .24s var(--ease-out),
+    transform .24s var(--ease-out);
+}
+
+.primary-button:active:not(:disabled),
+.join-detail:active:not(:disabled),
+.cancel-button:active,
+.text-button:active {
+  transform: translateY(0) scale(.97);
+}
+
+.coverflow-arrow:active,
+.nav-item:active {
+  transform: scale(.95);
+}
+
+.nav-item.is-active {
+  box-shadow: inset 0 0 0 1px rgba(28, 62, 45, .12);
+}
+
+.location-button:hover {
+  background: #e4e8d8;
+}
+
+.save-button.is-saved svg,
+.save-detail.is-saved svg {
+  animation: heart-pop .36s var(--ease-spring);
+}
+
+@keyframes heart-pop {
+  0% { scale: 1; }
+  45% { scale: 1.3; }
+  100% { scale: 1; }
+}
+
+/* Native scroll-driven reveals, gated so reduced-motion and older browsers see content immediately */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .forecast-card,
+    .event-detail,
+    .quest-form,
+    .host-event-form,
+    .hosted-event-card,
+    .story-panel,
+    .heatmap-map,
+    .nightlife-place-picker,
+    .nightlife-cta {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 45%;
+    }
+  }
+}
+
+@keyframes reveal-up {
+  from { opacity: 0; translate: 0 18px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
 @media (max-width: 980px) {
   .site-header {
     gap: 14px;
@@ -2205,7 +2426,7 @@ p {
   }
 }
 
-@media (min-width: 721px) and (max-width: 800px) {
+@media (min-width: 721px) and (max-width: 860px) {
   .site-header .nav-item {
     width: 35px;
     justify-content: center;
@@ -2229,6 +2450,7 @@ p {
     min-height: 65px;
     gap: 10px;
     padding: 0 16px;
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
@@ -2255,6 +2477,7 @@ p {
     background: rgba(255, 254, 250, .97);
     border-top: 1px solid var(--line);
     box-shadow: 0 -5px 20px rgba(33, 48, 37, .06);
+    -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
   }
 
@@ -2536,6 +2759,11 @@ p {
   .forecast-grid {
     grid-template-columns: 1fr;
     gap: 11px;
+  }
+
+  .forecast-grid .forecast-card,
+  .forecast-grid .forecast-card:nth-child(-n + 2) {
+    grid-column: auto;
   }
 
   .forecast-card {
