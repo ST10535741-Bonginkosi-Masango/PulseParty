@@ -742,6 +742,22 @@ p {
   color: #a0a69e;
 }
 
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  background: #fff;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(47, 92, 70, .18);
+  outline: none;
+}
+
+.form-field input:focus:invalid:not(:placeholder-shown),
+.form-field select:focus:invalid,
+.form-field textarea:focus:invalid:not(:placeholder-shown) {
+  border-color: #ad6459;
+  box-shadow: 0 0 0 3px rgba(173, 100, 89, .18);
+}
+
 .form-safety {
   display: flex;
   align-items: flex-start;
