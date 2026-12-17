@@ -1,4 +1,32 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+
+function trapFocus(element: HTMLElement) {
+  const focusableElements = element.querySelectorAll<HTMLElement>(
+    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+  )
+  const firstElement = focusableElements[0]
+  const lastElement = focusableElements[focusableElements.length - 1]
+
+  function handleTab(e: KeyboardEvent) {
+    if (e.key !== 'Tab') return
+    if (e.shiftKey) {
+      if (document.activeElement === firstElement) {
+        e.preventDefault()
+        lastElement?.focus()
+      }
+    } else {
+      if (document.activeElement === lastElement) {
+        e.preventDefault()
+        firstElement?.focus()
+      }
+    }
+  }
+
+  element.addEventListener('keydown', handleTab)
+  firstElement?.focus()
+
+  return () => element.removeEventListener('keydown', handleTab)
+}
 import {
   Activity as ActivityIcon,
   ArrowUpRight,
@@ -1215,9 +1243,11 @@ function ActivityDetail({
   onCancel: () => void
 }) {
   const isFull = activity.participantCount >= activity.capacity
+  const panelRef = useRef<HTMLElement>(null)
+  useEffect(() => trapFocus(panelRef.current!), [])
   return (
     <div className="overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <section ref={panelRef} className="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title">
         <button className="close-button" type="button" onClick={onClose} aria-label="Close activity details"><X size={19} /></button>
         <div className={`detail-image image-${categoryStyles[activity.category]}`}>
           <span className={`category-tag tag-${categoryStyles[activity.category]}`}>{activity.category}</span>
@@ -1315,9 +1345,11 @@ function CreateActivityModal({ initialActivity, onClose, onSubmit }: {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }) {
   const isEditing = initialActivity !== null
+  const modalRef = useRef<HTMLElement>(null)
+  useEffect(() => trapFocus(modalRef.current!), [])
   return (
     <div className="overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="create-modal" role="dialog" aria-modal="true" aria-labelledby="create-title">
+      <section ref={modalRef} className="create-modal" role="dialog" aria-modal="true" aria-labelledby="create-title">
         <div className="modal-header">
           <div><span className="modal-kicker"><Sparkles size={13} /> {isEditing ? 'UPDATE YOUR PLAN' : 'MAKE A PLAN'}</span><h2 id="create-title">{isEditing ? 'Edit your activity.' : 'Start something good.'}</h2><p>{isEditing ? 'Keep the details up to date for everyone going.' : 'Bring your people together — or meet some new ones.'}</p></div>
           <button className="close-button" type="button" onClick={onClose} aria-label="Close form"><X size={19} /></button>
