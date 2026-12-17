@@ -937,6 +937,18 @@ p {
   filter: brightness(.58) saturate(.72);
 }
 
+.cover-event:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: -3px;
+  filter: brightness(.95) saturate(1);
+  z-index: 10;
+}
+
+.coverflow-arrow:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 3px;
+}
+
 .cover-event:hover {
   filter: brightness(.95) saturate(1);
 }
@@ -1402,6 +1414,14 @@ p {
 }
 
 .nightlife-beat.is-active {
+  opacity: 1;
+}
+
+.nightlife-beat:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: -3px;
+  background: rgba(215, 237, 101, .12);
+  border-radius: 12px;
   opacity: 1;
 }
 
