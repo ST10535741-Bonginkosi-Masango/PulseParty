@@ -622,6 +622,11 @@ p {
   background: #dce5ce;
 }
 
+.join-button:active:not(:disabled) {
+  background: #cddcc0;
+  transform: scale(0.98);
+}
+
 .join-button.requested {
   color: #79693e;
   background: #f3eddb;
@@ -2627,6 +2632,16 @@ p {
     transform: translateY(-3px);
   }
 
+  .stacked-card:active {
+    transform: translateY(-1px) scale(0.99);
+    transition: transform 0.08s ease-out;
+  }
+
+  .activity-card:active {
+    box-shadow: 0 4px 12px rgba(33, 48, 37, .08);
+    transition: box-shadow 0.08s ease-out;
+  }
+
   .activity-image {
     height: clamp(175px, 58vw, 235px);
   }
@@ -2704,6 +2719,16 @@ p {
 
   .cover-event-overlay strong {
     font-size: 19px;
+  }
+
+  .cover-event:active {
+    transform: translateX(-50%) scale(0.98) rotateY(0deg);
+    filter: brightness(0.95) saturate(1);
+    transition: transform 0.08s ease-out, filter 0.08s ease-out;
+  }
+
+  .coverflow-arrow:active {
+    transform: scale(0.92);
   }
 
   .nightlife-beat {
@@ -2802,6 +2827,25 @@ p {
   .toast {
     right: 12px;
     bottom: 78px;
+  }
+
+  /* Touch feedback for interactive elements on mobile */
+  .primary-button:active:not(:disabled),
+  .join-detail:active:not(:disabled),
+  .cancel-button:active,
+  .text-button:active,
+  .nav-item:active,
+  .location-button:active,
+  .save-button:active,
+  .join-button:active:not(:disabled),
+  .coverflow-arrow:active {
+    transform: scale(0.97);
+    transition: transform 0.06s ease-out;
+  }
+
+  .primary-button:active:not(:disabled),
+  .join-detail:active:not(:disabled) {
+    background: #25563a;
   }
 }
 
