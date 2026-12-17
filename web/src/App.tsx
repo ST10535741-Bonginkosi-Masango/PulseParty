@@ -1,4 +1,24 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import {
+  Activity as ActivityIcon,
+  ArrowUpRight,
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Heart,
+  MapPin,
+  Plus,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Ticket,
+  Users,
+  X,
+} from 'lucide-react'
+import './Revamp.css'
+import { MapPage } from './MapPage'
 
 function trapFocus(element: HTMLElement) {
   const focusableElements = element.querySelectorAll<HTMLElement>(
@@ -27,35 +47,11 @@ function trapFocus(element: HTMLElement) {
 
   return () => element.removeEventListener('keydown', handleTab)
 }
-import {
-  Activity as ActivityIcon,
-  ArrowUpRight,
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  CloudSun,
-  Compass,
-  Heart,
-  MapPin,
-  MoonStar,
-  Plus,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Ticket,
-  Users,
-  X,
-} from 'lucide-react'
-import L from 'leaflet'
-import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
-import 'leaflet/dist/leaflet.css'
-import './Revamp.css'
 
 type Category = 'Social' | 'Sports' | 'Study' | 'Outdoors' | 'Food' | 'Arts'
 type Visibility = 'Friends' | 'Local' | 'Public'
 type GenderOption = 'All genders' | 'Women' | 'Men' | 'Non-binary people' | 'Other / self-described'
-type Page = 'Live' | 'Create' | 'Events' | 'Nightlife' | 'Heatmap' | 'Forecast'
+type Page = 'Live' | 'Create' | 'Events' | 'Map'
 
 const genderOptions: GenderOption[] = [
   'All genders',
@@ -99,15 +95,6 @@ type HostedEvent = {
   agePolicy: string
   attendeeRules: string
   description: string
-}
-
-type NightlifeBeat = {
-  time: string
-  activity: number
-  title: string
-  story: string
-  spot: string
-  location: [number, number]
 }
 
 const STORAGE_KEY = 'pulseparty.activities.v1'
@@ -240,45 +227,6 @@ const publicEvents = [
   { title: 'Neighbourhood Night Market', venue: 'The Old Biscuit Mill', area: 'Woodstock', date: dateOffset(3), time: '17:00', kind: 'Market', crowd: 88, image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1000&q=85' },
   { title: 'Cape Town Match Night', venue: 'Cape Town Stadium', area: 'Green Point', date: dateOffset(5), time: '19:00', kind: 'Sports', crowd: 96, image: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=85' },
   { title: 'Jazz After Dark', venue: 'The Blue Room', area: 'City Centre', date: dateOffset(7), time: '20:00', kind: 'Live music', crowd: 76, image: 'https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1000&q=85' },
-]
-
-const nightlifeStories: { id: string; place: string; area: string; type: string; beats: NightlifeBeat[] }[] = [
-  {
-    id: 'lower-main-road',
-    place: 'Lower Main Road',
-    area: 'Observatory',
-    type: 'Popular nightlife strip',
-    beats: [
-      { time: '18:00', activity: 14, title: 'The first plans land', story: 'Friends start meeting for food. The street is still easy to move through.', spot: 'Dinner strip', location: [-33.9384, 18.4666] },
-      { time: '20:00', activity: 38, title: 'Small quests connect', story: 'Dinner plans turn into live music, late coffee, and friends joining along the way.', spot: 'Live-music cluster', location: [-33.9371, 18.4682] },
-      { time: '22:00', activity: 69, title: 'The strip comes alive', story: 'More venues fill in and groups start choosing their next stop together.', spot: 'Venue row', location: [-33.9362, 18.4672] },
-      { time: '00:00', activity: 91, title: 'Peak of the night', story: 'The busiest chapter in this sample story. Plan a calm route home before heading out.', spot: 'Late-night hub', location: [-33.9378, 18.4692] },
-    ],
-  },
-  {
-    id: 'long-street',
-    place: 'Long Street',
-    area: 'Cape Town CBD',
-    type: 'City-centre hotspot',
-    beats: [
-      { time: '18:00', activity: 19, title: 'The evening starts slowly', story: 'Early diners and small groups begin arriving around the city centre.', spot: 'Early-evening corner', location: [-33.9234, 18.4174] },
-      { time: '20:00', activity: 47, title: 'More places join in', story: 'Restaurants and music spots bring a steady flow of people into the area.', spot: 'Restaurant cluster', location: [-33.9241, 18.4186] },
-      { time: '22:00', activity: 78, title: 'A lively middle chapter', story: 'The sample crowd builds as more groups move between venues.', spot: 'Music-and-dining row', location: [-33.9252, 18.4178] },
-      { time: '00:00', activity: 86, title: 'Late-night energy', story: 'The area stays busy in this example. Keep your group together and use trusted transport.', spot: 'Late-night hub', location: [-33.9245, 18.4158] },
-    ],
-  },
-  {
-    id: 'va-waterfront',
-    place: 'V&A Waterfront',
-    area: 'Waterfront',
-    type: 'Waterfront hotspot',
-    beats: [
-      { time: '17:00', activity: 28, title: 'The waterfront wakes up', story: 'After-work meetups, visitors, and locals start filling the restaurants and promenade.', spot: 'Promenade meet-up', location: [-33.9076, 18.4206] },
-      { time: '19:00', activity: 63, title: 'Dinner turns into a wander', story: 'Music, dinner plans, and the waterfront bring more people into the area.', spot: 'Restaurant terrace', location: [-33.9088, 18.4214] },
-      { time: '21:00', activity: 87, title: 'The busiest chapter', story: 'The evening peak in this sample story, with venues and public spaces at their liveliest.', spot: 'Evening peak', location: [-33.9068, 18.4198] },
-      { time: '23:00', activity: 42, title: 'A softer finish', story: 'The area quiets down as visitors head to their next stop or arrange a ride home.', spot: 'Quieter waterfront', location: [-33.9094, 18.4197] },
-    ],
-  },
 ]
 
 const categoryStyles: Record<Category, string> = {
@@ -438,9 +386,6 @@ function App() {
   const [query, setQuery] = useState('')
   const [eventFocus, setEventFocus] = useState(0)
   const [isHostEventOpen, setIsHostEventOpen] = useState(false)
-  const [nightlifeStoryId, setNightlifeStoryId] = useState(nightlifeStories[0].id)
-  const [nightlifeBeatIndex, setNightlifeBeatIndex] = useState(0)
-  const nightlifeBeatsRef = useRef<HTMLDivElement>(null)
   const [userLocation, setUserLocation] = useState(DEMO_LOCATION)
   const [locationLabel, setLocationLabel] = useState('Observatory, Cape Town')
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null)
@@ -449,6 +394,9 @@ function App() {
   const [notification, setNotification] = useState('')
   const [storageError, setStorageError] = useState(storedState.error)
   const [joiningId, setJoiningId] = useState<string | null>(null)
+  const [mapMode, setMapMode] = useState<'live' | 'nightlife' | 'forecast'>('live')
+  const [timelineIndex, setTimelineIndex] = useState(0)
+  const timelineRef = useRef<HTMLDivElement>(null)
 
   function persist(key: string, value: unknown): boolean {
     try {
@@ -483,52 +431,6 @@ function App() {
 
   const nearbyCount = visibleActivities.length
   const selectedEvent = publicEvents[eventFocus]
-  const selectedNightlifeStory = nightlifeStories.find((story) => story.id === nightlifeStoryId) ?? nightlifeStories[0]
-  const selectedNightlifeBeat = selectedNightlifeStory.beats[nightlifeBeatIndex] ?? selectedNightlifeStory.beats[0]
-
-  useEffect(() => {
-    const beatsContainer = nightlifeBeatsRef.current
-    if (page !== 'Nightlife' || !beatsContainer) return
-
-    let observer: IntersectionObserver | null = null
-    const observeBeats = () => {
-      observer?.disconnect()
-      const isScrollable = ['auto', 'scroll'].includes(getComputedStyle(beatsContainer).overflowY)
-      const root = isScrollable ? beatsContainer : null
-      const rootHeight = root?.clientHeight ?? window.innerHeight
-      const triggerTop = Math.round(rootHeight * (root ? 0.3 : 0.62))
-      const triggerBottom = Math.round(rootHeight * (root ? 0.4 : 0.2))
-      const chapters = Array.from(beatsContainer.querySelectorAll<HTMLElement>('[data-beat-index]'))
-
-      observer = new IntersectionObserver(
-        () => {
-          const rootBounds = root?.getBoundingClientRect()
-          const bandTop = (rootBounds?.top ?? 0) + triggerTop
-          const bandBottom = (rootBounds?.bottom ?? window.innerHeight) - triggerBottom
-          const activeChapter = chapters
-            .map((chapter) => {
-              const bounds = chapter.getBoundingClientRect()
-              const visibleHeight = Math.max(0, Math.min(bounds.bottom, bandBottom) - Math.max(bounds.top, bandTop))
-              return { chapter, ratio: visibleHeight / Math.max(bounds.height, 1), visibleHeight }
-            })
-            .filter((candidate) => candidate.visibleHeight > 0)
-            .sort((left, right) => right.ratio - left.ratio)[0]?.chapter
-          const index = Number(activeChapter?.dataset.beatIndex)
-          if (Number.isInteger(index)) setNightlifeBeatIndex(index)
-        },
-        { root, rootMargin: `-${triggerTop}px 0px -${triggerBottom}px 0px`, threshold: [0, 0.25, 0.5, 0.75, 1] },
-      )
-
-      chapters.forEach((chapter) => observer?.observe(chapter))
-    }
-
-    observeBeats()
-    window.addEventListener('resize', observeBeats)
-    return () => {
-      window.removeEventListener('resize', observeBeats)
-      observer?.disconnect()
-    }
-  }, [page, selectedNightlifeStory.id])
 
   function showNotification(message: string) {
     setNotification(message)
@@ -732,9 +634,7 @@ function App() {
     { label: 'Live', icon: Compass },
     { label: 'Create', icon: Plus },
     { label: 'Events', icon: Ticket },
-    { label: 'Nightlife', icon: MoonStar },
-    { label: 'Heatmap', icon: MapPin },
-    { label: 'Forecast', icon: CloudSun },
+    { label: 'Map', icon: MapPin },
   ]
 
   return (
@@ -754,9 +654,9 @@ function App() {
               key={label}
               onClick={() => {
                 setPage(label)
-                if (label === 'Nightlife') {
-                  if (nightlifeBeatsRef.current) nightlifeBeatsRef.current.scrollTop = 0
-                  setNightlifeBeatIndex(0)
+                if (label === 'Map') {
+                  if (timelineRef.current) timelineRef.current.scrollTop = 0
+                  setTimelineIndex(0)
                 }
                 scrollToPageTop()
               }}
@@ -937,187 +837,19 @@ function App() {
           </section>
         )}
 
-        {page === 'Nightlife' && (
-          <section className="nightlife-page">
-            <div className="page-intro nightlife-intro">
-              <div>
-                <p className="eyebrow">THE CITY AFTER DARK</p>
-                <h1>Follow the <em>crowd.</em></h1>
-                <p className="welcome-subtitle">Scroll through how the city’s busiest spots fill up and wind down through the night.</p>
-              </div>
-              <span className="nightlife-icon"><MoonStar size={25} /></span>
-            </div>
-
-            <div className="nightlife-place-picker">
-              <label>
-                <span>Choose a place</span>
-                <select
-                  aria-label="Choose a nightlife place"
-                  onChange={(event) => {
-                    if (nightlifeBeatsRef.current) nightlifeBeatsRef.current.scrollTop = 0
-                    setNightlifeStoryId(event.target.value)
-                    setNightlifeBeatIndex(0)
-                    scrollToPageTop()
-                  }}
-                  value={nightlifeStoryId}
-                >
-                  {nightlifeStories.map((story) => (
-                    <option key={story.id} value={story.id}>{story.place} · {story.area}</option>
-                  ))}
-                </select>
-              </label>
-              <span className="nightlife-place-type"><MapPin size={14} /> {selectedNightlifeStory.type}</span>
-            </div>
-
-            <div className="nightlife-story-grid">
-              <article className="nightlife-scene">
-                <div className="nightlife-scene-heading">
-                  <span>{selectedNightlifeStory.area} · STORY MAP</span>
-                  <strong>{selectedNightlifeBeat.activity}% activity</strong>
-                </div>
-                <div
-                  aria-label={`Illustrative sample map at ${selectedNightlifeStory.place}, moving to ${selectedNightlifeBeat.spot}: ${selectedNightlifeBeat.activity} percent activity`}
-                  className="nightlife-visual"
-                  role="region"
-                >
-                  <MapContainer
-                    key={selectedNightlifeStory.id}
-                    center={selectedNightlifeBeat.location}
-                    doubleClickZoom={false}
-                    dragging={false}
-                    keyboard={false}
-                    scrollWheelZoom={false}
-                    touchZoom={false}
-                    zoom={16}
-                    zoomControl={false}
-                  >
-                    <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                    <NightlifeMapFocus center={selectedNightlifeBeat.location} />
-                    <Circle center={selectedNightlifeBeat.location} radius={60 + selectedNightlifeBeat.activity * 1.1} pathOptions={{ color: '#d7ed65', fillColor: '#d7ed65', fillOpacity: 0.3, opacity: 0.8, weight: 2 }} />
-                    <Marker
-                      icon={L.divIcon({ className: 'nightlife-map-marker', html: '<span></span>', iconSize: [32, 32], iconAnchor: [16, 16] })}
-                      key={selectedNightlifeBeat.spot}
-                      position={selectedNightlifeBeat.location}
-                      title={selectedNightlifeBeat.spot}
-                    >
-                      <Popup><strong>{selectedNightlifeBeat.spot}</strong><br />{selectedNightlifeBeat.activity}% illustrative activity</Popup>
-                    </Marker>
-                  </MapContainer>
-                  <span className="nightlife-map-caption">ILLUSTRATIVE HOTSPOTS · NOT LIVE</span>
-                </div>
-                <div className="nightlife-progress" aria-label={`${selectedNightlifeBeat.activity}% sample activity`}>
-                  <span style={{ width: `${selectedNightlifeBeat.activity}%` }} />
-                </div>
-                <div aria-atomic="true" aria-live="polite" className="nightlife-scene-copy">
-                  <p className="eyebrow">CHAPTER {String(nightlifeBeatIndex + 1).padStart(2, '0')} / {selectedNightlifeStory.beats.length}</p>
-                  <h2>{selectedNightlifeBeat.title}</h2>
-                  <p>{selectedNightlifeBeat.story}</p>
-                </div>
-              </article>
-
-              <aside className="nightlife-timeline">
-                <p className="eyebrow">THE NIGHT, IN CHAPTERS</p>
-                <h2>{selectedNightlifeStory.place}</h2>
-                <p className="nightlife-timeline-intro">Scroll through the night to watch this sample place fill and wind down.</p>
-                <div aria-label={`${selectedNightlifeStory.place} sample timeline`} className="nightlife-beats" ref={nightlifeBeatsRef}>
-                  {selectedNightlifeStory.beats.map((beat, index) => (
-                    <article
-                      aria-current={nightlifeBeatIndex === index ? 'step' : undefined}
-                      className={`nightlife-beat ${nightlifeBeatIndex === index ? 'is-active' : ''}`}
-                      data-beat-index={index}
-                      key={beat.time}
-                    >
-                      <span className="nightlife-beat-index">{String(index + 1).padStart(2, '0')}</span>
-                      <span className="nightlife-beat-copy">
-                        <small>{beat.time} · {beat.activity}% activity</small>
-                        <strong>{beat.title}</strong>
-                        <span>{beat.story}</span>
-                      </span>
-                    </article>
-                  ))}
-                </div>
-                <div className="nightlife-safety-note">
-                  Crowd levels are illustrative samples—not live occupancy, venue capacity, or individual tracking.
-                </div>
-              </aside>
-            </div>
-
-            <div className="nightlife-cta">
-              <div>
-                <p className="eyebrow">MAKE YOUR OWN CHAPTER</p>
-                <h2>Turn the next stop into a side quest.</h2>
-              </div>
-              <button className="primary-button" onClick={() => setPage('Create')} type="button"><Plus size={16} /> Plan a side quest</button>
-            </div>
-            <p className="prototype-note">This storytelling timeline uses sample data. No live venue, crowd, event, or safety feed is connected.</p>
-          </section>
-        )}
-
-        {page === 'Heatmap' && (
-          <section className="heatmap-page">
-            <div className="page-intro">
-              <div><p className="eyebrow"><span className="live-dot" /> LIVE ACTIVITY SIGNALS</p><h1>Feel the city <em>moving.</em></h1><p className="welcome-subtitle">A live view of public and local quests around {locationLabel}.</p></div>
-              <div className="signal-pill"><span className="live-dot" /> {areaActivities.length} open signals</div>
-            </div>
-            <div className="story-grid">
-              <div className="heatmap-map map-frame">
-                <MapContainer key={userLocation.join(',')} center={userLocation} zoom={13} scrollWheelZoom={false} zoomControl={false}>
-                  <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                  <MapControls center={userLocation} />
-                  {areas.map((area) => {
-                    const count = areaActivities.filter((activity) => activity.location === area.name).length
-                    if (count === 0) return null
-                    const fillColor = count >= 3 ? '#d95b3a' : count === 2 ? '#eea934' : '#f2d263'
-                    return <Circle key={area.name} center={[area.lat, area.lng]} radius={400 + count * 250} pathOptions={{ color: fillColor, fillColor, fillOpacity: 0.3 + Math.min(count * 0.08, 0.28), opacity: 0.2, weight: 1 }} />
-                  })}
-                  {areaActivities.map((activity, index) => (
-                    <Marker key={activity.id} position={[activity.lat, activity.lng]} icon={L.divIcon({ className: `event-marker event-marker-${index % 5}`, html: '<span></span>', iconSize: [30, 38], iconAnchor: [15, 34] })} eventHandlers={{ click: () => setSelectedActivity(activity) }}>
-                      <Popup><strong>{activity.title}</strong><br />{activity.location} · {formatActivityDate(activity.date, activity.time)}</Popup>
-                    </Marker>
-                  ))}
-                </MapContainer>
-                <div className="map-radius-label"><span /> Activity is approximate</div>
-              </div>
-              <aside className="story-panel">
-                <p className="eyebrow">THE NEIGHBOURHOOD STORY</p>
-                <h2>{areaActivities.length ? 'A little more life around the corner.' : 'A quiet moment in the neighbourhood.'}</h2>
-                <p>Every glow marks an open side quest. Stronger colour means more plans and people gathering nearby.</p>
-                <div className="story-stat"><strong>{areaActivities.length.toString().padStart(2, '0')}</strong><span>open local signals</span></div>
-                <div className="area-list">
-                  {areas.map((area) => {
-                    const count = areaActivities.filter((activity) => activity.location === area.name).length
-                    return <div className="area-row" key={area.name}><span>{area.name}</span><span className="area-bar"><i style={{ width: `${Math.min(100, Math.max(8, count * 30))}%` }} /></span><b>{count}</b></div>
-                  })}
-                </div>
-              </aside>
-            </div>
-            <p className="prototype-note">Map signals use sample listings and approximate areas. This prototype does not stream live GPS data. OpenStreetMap tile requests may reveal the viewed map area to its provider.</p>
-          </section>
-        )}
-
-        {page === 'Forecast' && (
-          <section className="forecast-page">
-            <div className="page-intro">
-              <div><p className="eyebrow">WHAT’S AHEAD</p><h1>Plan for the <em>good kind of busy.</em></h1><p className="welcome-subtitle">A neighbourhood outlook shaped by public events and local interest.</p></div>
-              <span className="forecast-icon"><CloudSun size={24} /></span>
-            </div>
-            <div className="forecast-banner">
-              <span className="forecast-sun"><CloudSun size={25} /></span>
-              <div><p className="eyebrow">WEEKEND OUTLOOK · CAPE TOWN</p><h2>{selectedEvent.title} could make {selectedEvent.area} a little busier.</h2><p>Check the event calendar before picking your route or meet-up spot.</p></div>
-            </div>
-            <div className="forecast-grid">
-              {publicEvents.map((event, index) => (
-                <article className="forecast-card" key={event.title}>
-                  <div className="forecast-card-top"><span className={`forecast-marker forecast-marker-${index}`}><Ticket size={16} /></span><span className="forecast-time">{formatActivityDate(event.date, event.time)}</span></div>
-                  <p className="eyebrow">{event.area.toUpperCase()} · {event.kind.toUpperCase()}</p>
-                  <h3>{event.title}</h3>
-                  <div className="forecast-meter"><span style={{ width: `${event.crowd}%` }} /></div>
-                  <div className="forecast-reading"><span>Expected area activity</span><strong>{event.crowd > 85 ? 'High' : event.crowd > 75 ? 'Building' : 'Steady'}</strong></div>
-                </article>
-              ))}
-            </div>
-            <div className="forecast-footnote"><ShieldCheck size={16} /><span>Forecasts are directional estimates based on sample public-event listings and local quest activity—not a live crowd or weather feed.</span></div>
-          </section>
+        {page === 'Map' && (
+          <MapPage
+            mapMode={mapMode}
+            setMapMode={setMapMode}
+            timelineIndex={timelineIndex}
+            setTimelineIndex={setTimelineIndex}
+            areaActivities={areaActivities}
+            userLocation={userLocation}
+            locationLabel={locationLabel}
+            formatActivityDate={formatActivityDate}
+            onSelectActivity={setSelectedActivity}
+            onCreateQuest={() => setPage('Create')}
+          />
         )}
       </main>
 
@@ -1153,31 +885,6 @@ function App() {
       )}
     </div>
   )
-}
-
-function MapControls({ center }: { center: [number, number] }) {
-  const map = useMap()
-  return (
-    <div className="map-zoom-controls" onDoubleClick={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()}>
-      <button type="button" aria-label="Zoom in" onClick={(event) => { event.stopPropagation(); map.setZoom(map.getZoom() + 1) }}>+</button>
-      <button type="button" aria-label="Zoom out" onClick={(event) => { event.stopPropagation(); map.setZoom(map.getZoom() - 1) }}>−</button>
-      <button type="button" aria-label="Recenter map" onClick={(event) => { event.stopPropagation(); map.setView(center, 13) }}><MapPin size={13} /></button>
-    </div>
-  )
-}
-
-function NightlifeMapFocus({ center }: { center: [number, number] }) {
-  const map = useMap()
-
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      map.setView(center, 16, { animate: false })
-      return
-    }
-    map.flyTo(center, 16, { duration: 1.1 })
-  }, [center, map])
-
-  return null
 }
 
 function ActivityCard({
