@@ -448,6 +448,7 @@ function App() {
   const [activityToEdit, setActivityToEdit] = useState<Activity | null>(null)
   const [notification, setNotification] = useState('')
   const [storageError, setStorageError] = useState(storedState.error)
+  const [joiningId, setJoiningId] = useState<string | null>(null)
 
   function persist(key: string, value: unknown): boolean {
     try {
@@ -552,10 +553,12 @@ function App() {
 
   function requestToJoin(activity: Activity) {
     if (activity.participantCount >= activity.capacity || requests.includes(activity.id)) return
+    setJoiningId(activity.id)
     const nextRequests = [...requests, activity.id]
     setRequests(nextRequests)
     persist(REQUESTS_KEY, nextRequests)
     showNotification('Join request saved on this device; host approval is not connected in this demo.')
+    setTimeout(() => setJoiningId(null), 800)
   }
 
   function toggleSaved(activity: Activity) {
@@ -813,6 +816,7 @@ function App() {
                         activity={activity}
                         isRequested={requests.includes(activity.id)}
                         isSaved={saved.includes(activity.id)}
+                        isJoining={joiningId === activity.id}
                         onOpen={() => setSelectedActivity(activity)}
                         onRequest={() => requestToJoin(activity)}
                         onSave={() => toggleSaved(activity)}
@@ -1136,6 +1140,7 @@ function App() {
           onBlock={() => blockHost(selectedActivity)}
           onEdit={() => editActivity(selectedActivity)}
           onCancel={() => cancelActivity(selectedActivity)}
+          joiningId={joiningId}
         />
       )}
 
@@ -1179,6 +1184,7 @@ function ActivityCard({
   activity,
   isRequested,
   isSaved,
+  isJoining,
   onOpen,
   onRequest,
   onSave,
@@ -1186,6 +1192,7 @@ function ActivityCard({
   activity: Activity
   isRequested: boolean
   isSaved: boolean
+  isJoining: boolean
   onOpen: () => void
   onRequest: () => void
   onSave: () => void
@@ -1210,8 +1217,8 @@ function ActivityCard({
         <div className="card-location"><MapPin size={13} /> {activity.location} <span>·</span> <span>Hosted by {activity.host}</span></div>
         <div className="card-bottom">
           <div className="attendee-stack"><span className="avatar attendee-one">{activity.hostInitials}</span><span className="avatar attendee-two">{activity.hostInitials}</span><span className="attendee-count">{activity.participantCount}/{activity.capacity} going</span></div>
-          <button className={`join-button ${isRequested ? 'requested' : ''}`} disabled={isFull || isRequested} onClick={onRequest} type="button">
-            {isRequested ? <><Check size={14} /> Requested</> : isFull ? 'Full' : 'Ask to join'}
+          <button className={`join-button ${isRequested ? 'requested' : ''} ${isJoining ? 'joining' : ''}`} disabled={isFull || isRequested || isJoining} onClick={onRequest} type="button">
+            {isJoining ? <><span className="spinner" /> Sending…</> : isRequested ? <><Check size={14} /> Requested</> : isFull ? 'Full' : 'Ask to join'}
           </button>
         </div>
       </div>
@@ -1230,6 +1237,7 @@ function ActivityDetail({
   onBlock,
   onEdit,
   onCancel,
+  joiningId,
 }: {
   activity: Activity
   isRequested: boolean
@@ -1241,6 +1249,7 @@ function ActivityDetail({
   onBlock: () => void
   onEdit: () => void
   onCancel: () => void
+  joiningId: string | null
 }) {
   const isFull = activity.participantCount >= activity.capacity
   const panelRef = useRef<HTMLElement>(null)
@@ -1277,7 +1286,7 @@ function ActivityDetail({
             <>
               <div className="detail-actions">
                 <button className={`save-detail ${isSaved ? 'is-saved' : ''}`} type="button" onClick={onSave}><Heart size={17} fill={isSaved ? 'currentColor' : 'none'} /> {isSaved ? 'Saved' : 'Save'}</button>
-                <button className="join-detail" type="button" disabled={isFull || isRequested} onClick={onRequest}>{isRequested ? <><Check size={17} /> Request sent</> : isFull ? 'Activity full' : <>Request to join <ArrowUpRight size={16} /></>}</button>
+                <button className={`join-detail ${joiningId === activity.id ? 'joining' : ''}`} type="button" disabled={isFull || isRequested || joiningId === activity.id} onClick={onRequest}>{joiningId === activity.id ? <><span className="spinner" /> Sending…</> : isRequested ? <><Check size={17} /> Request sent</> : isFull ? 'Activity full' : <>Request to join <ArrowUpRight size={16} /></>}</button>
               </div>
               <div className="detail-moderation"><button type="button" onClick={onReport}>Report activity</button><span>·</span><button type="button" onClick={onBlock}>Hide host</button><small>Reports aren’t sent; hiding applies only in this browser.</small></div>
             </>
